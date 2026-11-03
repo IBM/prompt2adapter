@@ -4,9 +4,11 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-"""Write each demo task's recorded test split as a file to upload in the Evaluate step's test set:
-JSONL in the seed box's shape (``label`` and the task's input, the documents message first for a
-conversation task), and the same rows as CSV.
+"""Write each demo task's recorded test split as a file to upload in the Evaluate step's test set, and,
+for a task whose example flow has no examples (answerability), its recorded seeds as a file to upload
+in the seed box (``demo/seed_sets/<task>_seeds.jsonl``). The test files are JSONL in the seed box's
+shape (``label`` and the task's input, the documents message first for a conversation task), and the
+same rows as CSV.
 
 The rows are the split's ``full`` test with text, so the files go under ``demo/test_sets/``,
 which git ignores like the ``full`` directories. Uploading a file gives the same rows as the panel's
@@ -31,6 +33,7 @@ from prompt2adapter.serve import loop
 
 REPO = Path(__file__).resolve().parents[1]
 OUT = REPO / "demo" / "test_sets"
+SEEDS_OUT = REPO / "demo" / "seed_sets"
 
 
 def upload_row(c, r):
@@ -85,6 +88,13 @@ def main():
         for r in rows:
             labels[r["label"]] = labels.get(r["label"], 0) + 1
         print(f"{task}: {len(rows)} rows, {len(labels)} labels, to {OUT.relative_to(REPO)}/{task}_test.jsonl and .csv")
+        # The recorded seeds, as a file the seed box accepts, for a task whose flow has no examples.
+        seeds = [r for r in runs.read_jsonl(full / "seed.jsonl") if r.get("label") in c.label_names] if (full / "seed.jsonl").exists() else []
+        if seeds and not _flow_examples(task):
+            SEEDS_OUT.mkdir(parents=True, exist_ok=True)
+            runs.write_jsonl(SEEDS_OUT / f"{task}_seeds.jsonl", [upload_row(c, r) for r in seeds])
+            print(f"{task}: {len(seeds)} seeds, {dict(sorted(Counter(r['label'] for r in seeds).items()))}, "
+                  f"to {SEEDS_OUT.relative_to(REPO)}/{task}_seeds.jsonl")
 
 
 def write_csv(path, lines):
@@ -106,6 +116,12 @@ def sample(rows, n, seed=0):
     rng = random.Random(seed)
     keep = {r["id"] for label, g in sorted(by_label.items()) for r in rng.sample(g, min(shares[label], len(g)))}
     return [r for r in rows if r["id"] in keep]
+
+
+def _flow_examples(task):
+    import yaml
+
+    return (yaml.safe_load((REPO / "demo" / "flows" / f"{task}.yaml").read_text()) or {}).get("examples") or []
 
 
 def _contract_of(task):

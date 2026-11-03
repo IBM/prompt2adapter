@@ -169,7 +169,8 @@ def log_sample_structure(train_dataset, tokenizer, sample_idx: int = 1):
     completion side is empty, the collator matched nothing and the run would train on
     nothing.
     """
-    sample = train_dataset[sample_idx]
+    # The second row by default, else the only one there is.
+    sample = train_dataset[min(sample_idx, len(train_dataset) - 1)]
     logger.info("Sample data structure:")
     logger.info(f"  - Keys: {list(sample.keys())}")
     logger.info(f"{sample}")

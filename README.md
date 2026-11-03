@@ -179,6 +179,7 @@ licence.
 | file | for |
 |---|---|
 | [docs/running.md](docs/running.md) | every command, local and cluster operation, the command line steps |
+| [docs/reproduce.md](docs/reproduce.md) | how to check the paper's numbers: a 10 minute check on a Mac, and the full recipe |
 | [docs/design.md](docs/design.md) | the architecture, each step in detail, and the design decisions |
 | [docs/teacher_prompts.md](docs/teacher_prompts.md) | every teacher prompt, rendered for answerability |
 | [docs/data/](docs/data/) | how each example task's split was built |

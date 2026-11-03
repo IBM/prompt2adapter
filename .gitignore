@@ -214,3 +214,5 @@ __marimo__/
 /configs/cluster.yaml
 /data/*/full/
 /demo/test_sets/
+/demo/seed_sets/
+/results/
