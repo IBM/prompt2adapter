@@ -41,8 +41,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 FLOWS = {"civil_comments": "civil_comments", "answerability": "answerability"}
 RECIPES = {
-    # Only to check that the steps run; its numbers mean nothing.
-    "smoke": {"rows": 9, "kinds": ("lora",), "systems": ("prompt",), "tasks": ("civil_comments",)},
     "quick": {"rows": 100, "kinds": ("lora",), "systems": ("prompt",), "tasks": ("civil_comments",)},
     "full": {"rows": 300, "kinds": ("lora", "alora"), "systems": ("prompt", "prompt_thinking"),
              "tasks": ("civil_comments", "answerability")},
