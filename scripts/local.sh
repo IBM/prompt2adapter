@@ -61,7 +61,11 @@ stop() {
     # waits until they are gone, so their memory is free when it returns.
     pids=$(pgrep -f "$REPO/env_mlx/bin/python -m prompt2adapter.serve.mlx_server" || true)
     # And the vLLM servers this state directory's records started (the local serve script, then vllm serve).
-    pids="$pids $(pgrep -f "vllm serve .*--host 127.0.0.1" -u "$(id -u)" | while read -r p; do grep -qz "P2A_SERVE_STATE=$STATE" /proc/$p/environ 2>/dev/null && echo "$p"; done)"
+    # Only where /proc exists (Linux): on macOS the loop's last grep fails, and under set -e that ended
+    # stop() before it killed anything, leaving a Compare student or teacher running on a Mac.
+    if [ -d /proc ]; then
+        pids="$pids $(pgrep -f "vllm serve .*--host 127.0.0.1" -u "$(id -u)" | while read -r p; do grep -qz "P2A_SERVE_STATE=$STATE" /proc/$p/environ 2>/dev/null && echo "$p"; done || true)"
+    fi
     for job in "$STATE"/teachers/*/job.json "$STATE"/student/job.json \
                "$REPO"/runs/*/*/train/*/*/*/job.json "$REPO"/runs/*/*/evaluate/*/*.job.json; do
         [ -f "$job" ] || continue

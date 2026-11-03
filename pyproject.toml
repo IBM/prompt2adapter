@@ -44,10 +44,12 @@ cuda = [
     "datasets",
     "pyarrow",
 ]
-# Apple silicon: every model at 4 bits through MLX, and LoRA training with mlx-lm.
+# Apple silicon: every model at 4 bits through MLX, and LoRA training with mlx-lm. pyarrow reads the
+# Civil Comments Parquet files in scripts/prepare_data.py, which every first run uses.
 mlx = [
     "mlx>=0.26.3",
     "mlx-lm>=0.26.4",
+    "pyarrow",
 ]
 dev = [
     "ruff>=0.4",
