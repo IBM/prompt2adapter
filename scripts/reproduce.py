@@ -224,6 +224,7 @@ def main():
     ap.add_argument("--state", default=os.environ.get("P2A_SERVE_STATE") or "",
                     help="the server's state directory (default: the local one, else the cluster one)")
     ap.add_argument("--out", type=Path, default=ROOT / "results" / "reproduce")
+    ap.add_argument("--tag", default="", help="a suffix for the records' file name, to keep one set of runs apart from another")
     a = ap.parse_args()
     recipe = RECIPES[a.recipe]
     tasks = [a.task] if a.task else list(recipe["tasks"])
@@ -238,7 +239,7 @@ def main():
     a.out.mkdir(parents=True, exist_ok=True)
     start_teachers(s)
     for task in tasks:
-        log = a.out / f"{a.recipe}_{task}.jsonl"
+        log = a.out / f"{a.recipe}_{task}{'_' + a.tag if a.tag else ''}.jsonl"
         done = [json.loads(l) for l in log.read_text().splitlines() if l.strip()] if log.exists() else []
         while len(done) < a.runs:
             k = len(done) + 1
