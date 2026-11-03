@@ -51,7 +51,7 @@ On your laptop, in a checkout of this repository, run the command `demo.sh` prin
 
     scripts/connect.sh you@login-node
 
-It opens one ssh connection, forwards the server's port and opens the page signed in. Keep it running while you use the page. Later, `scripts/connect.sh` alone reconnects.
+It first brings your checkout up to date with `main` (fast forward only, and skipped when the checkout is on another branch, has uncommitted changes, or `P2A_NO_PULL=1` is set), so the scripts match the server's. Then it opens one ssh connection, forwards the server's port and opens the page signed in. Keep it running while you use the page. Later, `scripts/connect.sh` alone reconnects.
 
 ## Access
 
