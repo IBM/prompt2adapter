@@ -12,7 +12,7 @@ ids match the recorded split, so a run cannot quietly use a different one.
 For a user's own labeled examples, ``--examples`` splits them: test first (never seen by generation
 or training), then dev, with seeds drawn from dev only.
 
-    python -m prompt2adapter.pipeline.splits --run RUN --full DIR --recorded data/mtrag_answerability_v2
+    python -m prompt2adapter.pipeline.splits --run RUN --full DIR --recorded data/mtrag_answerability_v3
     python -m prompt2adapter.pipeline.splits --run RUN --examples examples.jsonl
 """
 

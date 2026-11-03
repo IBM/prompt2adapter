@@ -57,7 +57,7 @@ The paper's main tables. On a cluster, set `configs/cluster.yaml` and start the 
    examples, upload `demo/seed_sets/answerability_seeds.jsonl` in the seed box: the 16 recorded seeds.
 2. Generate **300** rows with **trust the teachers**.
 3. Train **LoRA** and **aLoRA** (LoRA only on a Mac).
-4. Use the recorded test (400 rows for civil_comments, 520 for answerability), and run both prompted
+4. Use the recorded test (400 rows for civil_comments, 354 for answerability), and run both prompted
    systems and every adapter.
 
 ```bash

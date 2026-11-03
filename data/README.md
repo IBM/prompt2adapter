@@ -20,4 +20,4 @@ under `demo/test_sets/`. Upload those, not the `.ids.jsonl` files, which have no
 | task | directory | source | licence | how it was built |
 |---|---|---|---|---|
 | toxic comments | `civil_comments/` | [google/civil_comments](https://huggingface.co/datasets/google/civil_comments) | CC0 1.0 | [docs/data/civil_comments.md](../docs/data/civil_comments.md) |
-| answerability | `mtrag_answerability_v2/` | [IBM/mt-rag-benchmark](https://github.com/IBM/mt-rag-benchmark), human tasks | Apache 2.0 | [docs/data/mtrag_answerability.md](../docs/data/mtrag_answerability.md) |
+| answerability | `mtrag_answerability_v3/` | [IBM/mt-rag-benchmark](https://github.com/IBM/mt-rag-benchmark), human tasks, Reference + RAG setting | Apache 2.0 | [docs/data/mtrag_answerability.md](../docs/data/mtrag_answerability.md) |

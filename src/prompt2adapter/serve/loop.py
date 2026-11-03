@@ -50,8 +50,9 @@ from prompt2adapter.stages.paths import REPO_ROOT
 
 # Where each task's split is: (the rows with text, the recorded split whose ids they must match).
 # A task is added here when its split script writes both; other example tasks follow the same layout.
-# Answerability is the MTRAG human split, version 2 (docs/data/mtrag_answerability.md).
-SPLITS = {"answerability": ("data/mtrag_answerability_v2/full", "data/mtrag_answerability_v2")}
+# Answerability is the MTRAG human split, version 3, from MTRAG's Reference + RAG setting
+# (docs/data/mtrag_answerability.md).
+SPLITS = {"answerability": ("data/mtrag_answerability_v3/full", "data/mtrag_answerability_v3")}
 
 
 def split_dirs(task):

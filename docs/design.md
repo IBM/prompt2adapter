@@ -138,7 +138,7 @@ Two tasks ship as example flows (`demo/flows/`):
 
 | task | input | labels | headline label | recorded test |
 |---|---|---|---|---|
-| answerability | a conversation with retrieved documents | answerable, unanswerable | unanswerable | MTRAG human, 520 rows ([data](data/mtrag_answerability.md)) |
+| answerability | a conversation with retrieved documents | answerable, unanswerable | unanswerable | MTRAG human, Reference + RAG setting, 354 rows ([data](data/mtrag_answerability.md)) |
 | civil_comments | one comment | toxic, civil | toxic | 400 rows of Civil Comments, balanced ([data](data/civil_comments.md)) |
 
 ## 4. Workflow

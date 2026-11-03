@@ -20,23 +20,25 @@ The source checkout is data, not code: this script only reads its files. Run it 
 
 Method, in short (docs/data/mtrag_answerability.md has the reasons):
 
-1. Pool the MTRAG human tasks. Synthetic MTRAG is not used.
+1. Read the MTRAG human tasks. With ``--setting reference+rag`` (version 3, the recorded split), the
+   tasks and passages are MTRAG's Reference + RAG file: retrieval's top 5 passages with the reference
+   passages kept among them, so every task has the same kind of passages whatever its label. With
+   ``--setting reference`` (versions 1 and 2), answerable tasks have their reference passages and
+   unanswerable ones the Full RAG top 5.
 2. Group conversations that share any user turn of 25 or more normalized characters, so a
    conversation and its near copy never land in different splits.
-3. A group is test eligible when no member is in the Govt domain, every member's last user turn is
-   human written, and, with ``--exclude-train-dir``, no member shares a user turn or a document with
-   the conversations in that directory (an adapter's training data, kept out of test so the adapter
-   can be compared on it).
+3. A group is test eligible when every member's last user turn is human written, no member is in a
+   domain of ``--exclude-domains``, and, with ``--exclude-train-dir``, no member shares a user turn or
+   a document with the conversations in that directory.
 4. Seeds are chosen first, one per conversation group, then every other eligible group goes to test;
    dev is the seeds alone, and every remaining row is left out.
 
-The recorded split in data/mtrag_answerability_v2 was built with ``--exclude-train-dir`` naming
-training data that is not distributed, so rebuilding it without that directory gives a larger test.
-The recorded ids are the reference: ``--recorded data/mtrag_answerability_v2 --full-out DIR`` writes
-the full rows of exactly the recorded splits, which is what the demo reads.
+The recorded split in data/mtrag_answerability_v3 uses only the public MTRAG file: no domain and no
+training data are excluded. To rebuild it, or write its text (``--full-out``):
 
     python3 -I scripts/split_mtrag_answerability.py --mtrag-dir MTRAG --sources mtrag-human \
-        --recorded data/mtrag_answerability_v2 --full-out data/mtrag_answerability_v2/full
+        --setting reference+rag --dev seeds --test-frac 1 --exclude-domains "" \
+        --out-dir OUT --full-out data/mtrag_answerability_v3/full
 """
 
 import argparse
@@ -71,6 +73,13 @@ SOURCES = {
     "mtrag-human-rag": "mtrag-human/generation_tasks/RAG.jsonl",
     "mtragun-human": "mtragun-human/generation_tasks/reference.jsonl",
 }
+# MTRAG's Reference + RAG setting: retrieval's top 5 passages with the reference passages kept among
+# them, for the 436 human tasks with 2 or fewer references. Every task, answerable or not, has the
+# same kind of 5 passages, and an answerable task's answer is always among them.
+REFERENCE_RAG = "mtrag-human/generation_tasks/reference+RAG.jsonl"
+# Domains kept out of test (their rows can still be seeds). Versions 1 and 2 kept out Govt; version 3
+# keeps out none. Set from --exclude-domains.
+EXCLUDED_DOMAINS = {"govt"}
 
 
 def norm(text):
@@ -135,6 +144,34 @@ def load_train(train_dir):
 
 def user_turns(task):
     return [norm(t["text"]) for t in task["input"] if t["speaker"] == "user"]
+
+
+def build_reference_rag_rows(mtrag_dir, train_turns, train_docs):
+    """Rows from MTRAG's Reference + RAG file: each task's passages are its own 5, for either label."""
+    tasks = read_jsonl(os.path.join(mtrag_dir, REFERENCE_RAG))
+    rows = []
+    for line_no, t in enumerate(tasks, start=1):
+        source_label = (t.get("Answerability") or t.get("answerability"))[0]
+        turns = user_turns(t)
+        long_turns = [u for u in turns if len(u) >= MIN_TURN_CHARS]
+        docs = [norm(c["text"])[:DOC_PREFIX_CHARS] for c in t["contexts"]]
+        overlap = []
+        if any(u in train_turns for u in long_turns):
+            overlap.append("user_turn")
+        if any(d in train_docs for d in docs):
+            overlap.append("document")
+        rows.append({
+            "id": f"mtrag:{t['task_id']}", "source": "mtrag-human", "source_file": REFERENCE_RAG,
+            "source_line": line_no, "task_id": t["task_id"], "conversation_id": t["conversation_id"],
+            "turn": int(t["turn"]), "domain": DOMAIN_FROM_COLLECTION[t["Collection"]],
+            "source_label": source_label, "label": BINARY.get(source_label),
+            "question_type": t.get("Question Type"), "multi_turn": t.get("Multi-Turn"),
+            "last_turn_author": t["input"][-1]["metadata"].get("author_type"),
+            "n_reference_contexts": None, "documents": "reference+rag", "rag_top5_has_reference": "all",
+            "excluded_train_overlap": overlap,
+            "last_user_sha1": hashlib.sha1(turns[-1].encode()).hexdigest()[:12], "_turns": long_turns,
+        })
+    return rows, tasks
 
 
 def build_rows(mtrag_dir, train_turns, train_docs):
@@ -242,8 +279,8 @@ def mark_eligibility(rows):
         by_group[r["group_id"]].append(r)
     for gid, members in by_group.items():
         reasons = set()
-        if any(r["domain"] == "govt" for r in members):
-            reasons.add("govt_domain")
+        if any(r["domain"] in EXCLUDED_DOMAINS for r in members):
+            reasons.add("excluded_domain")
         if any(r["excluded_train_overlap"] for r in members):
             reasons.add("excluded_train_overlap")
         if any(r["last_turn_author"] != "human" for r in members):
@@ -263,8 +300,8 @@ def assign_splits(rows, test_frac, seed, reserved=()):
     for gid in sorted(by_group):
         members = by_group[gid]
         reasons = set()
-        if any(r["domain"] == "govt" for r in members):
-            reasons.add("govt_domain")
+        if any(r["domain"] in EXCLUDED_DOMAINS for r in members):
+            reasons.add("excluded_domain")
         if any(r["excluded_train_overlap"] for r in members):
             reasons.add("excluded_train_overlap")
         if any(r["last_turn_author"] != "human" for r in members):
@@ -400,9 +437,11 @@ def choose_seeds(rows, plan, seed):
     return seeds
 
 
-def full_row(r, human, human_rag, un):
-    tasks = human if r["source"] == "mtrag-human" else un
-    t = tasks[r["source_line"] - 1]
+def full_row(r, human, human_rag, un, reference_rag=None):
+    if r["documents"] == "reference+rag":
+        t = reference_rag[r["source_line"] - 1]
+    else:
+        t = (human if r["source"] == "mtrag-human" else un)[r["source_line"] - 1]
     assert t["task_id"] == r["task_id"]
     if r["documents"] == "rag_top5":
         contexts = human_rag[r["task_id"]]["contexts"]
@@ -456,14 +495,27 @@ def main():
     ap.add_argument("--full-out", help="also write full rows with conversation and documents here")
     ap.add_argument("--sources", default="mtrag-human,mtragun-human",
                     help="comma separated: mtrag-human, mtragun-human (version 2 uses mtrag-human only)")
+    ap.add_argument("--setting", choices=("reference", "reference+rag"), default="reference",
+                    help="reference: reference passages, and retrieved ones for unanswerable tasks (versions 1 "
+                         "and 2); reference+rag: MTRAG's Reference + RAG file, the same 5 retrieved passages "
+                         "kind for every task (version 3)")
+    ap.add_argument("--exclude-domains", default="govt",
+                    help="comma separated domains kept out of test; empty keeps every domain (version 3)")
     ap.add_argument("--dev", choices=("pool", "seeds"), default="pool",
                     help="pool: dev is every row not in test (version 1); seeds: dev is the seeds alone, "
                          "chosen before test, and the rest is left out (version 2)")
     args = ap.parse_args()
     sources = [x.strip() for x in args.sources.split(",") if x.strip()]
+    EXCLUDED_DOMAINS.clear()
+    EXCLUDED_DOMAINS.update(x.strip() for x in args.exclude_domains.split(",") if x.strip())
 
     train_turns, train_docs, _ = load_train(args.exclude_train_dir) if args.exclude_train_dir else (set(), set(), {})
-    rows, human, human_rag, un = build_rows(args.mtrag_dir, train_turns, train_docs)
+    reference_rag = None
+    if args.setting == "reference+rag":
+        rows, reference_rag = build_reference_rag_rows(args.mtrag_dir, train_turns, train_docs)
+        human, human_rag, un = [], {}, []
+    else:
+        rows, human, human_rag, un = build_rows(args.mtrag_dir, train_turns, train_docs)
     rows = [r for r in rows if r["source"] in sources]
     if args.recorded:
         if not args.full_out:
@@ -479,7 +531,7 @@ def main():
             if missing:
                 sys.exit(f"{name}: {len(missing)} recorded ids are not in this MTRAG checkout, such as {missing[0]}")
             write_jsonl(os.path.join(args.full_out, f"{name}.jsonl"),
-                        [full_row({**by_id[r["id"]], "documents": r["documents"]}, human, human_rag, un) for r in recorded])
+                        [full_row({**by_id[r["id"]], "documents": r["documents"]}, human, human_rag, un, reference_rag) for r in recorded])
             print(f"{name}: {len(recorded)} rows to {args.full_out}")
         return
     if not args.out_dir:
@@ -510,7 +562,7 @@ def main():
     # Invariants the split promises.
     test_groups = {r["group_id"] for r in test}
     assert not test_groups & {r["group_id"] for r in dev}, "a group is in both test and dev"
-    assert all(not r["excluded_train_overlap"] and r["domain"] != "govt" for r in test)
+    assert all(not r["excluded_train_overlap"] and r["domain"] not in EXCLUDED_DOMAINS for r in test)
     assert {r["id"] for r in seeds} <= {r["id"] for r in dev}
 
     os.makedirs(args.out_dir, exist_ok=True)
@@ -519,11 +571,14 @@ def main():
     write_jsonl(os.path.join(args.out_dir, "seed.ids.jsonl"), seeds, ROW_FIELDS)
 
     manifest = {
-        "split_version": SPLIT_VERSION if args.dev == "pool" else "2",
+        "split_version": SPLIT_VERSION if args.dev == "pool" else ("3" if args.setting == "reference+rag" else "2"),
         "arguments": {"seed": args.seed, "test_frac": args.test_frac, "seed_plan": args.seed_plan,
+                      "exclude_domains": sorted(EXCLUDED_DOMAINS),
                       "min_turn_chars": MIN_TURN_CHARS, "doc_prefix_chars": DOC_PREFIX_CHARS},
         "mtrag_commit": read_git_head(args.mtrag_dir),
-        "source_sha256": {p: sha256_file(os.path.join(args.mtrag_dir, p)) for p in sorted(set(SOURCES.values()))
+        "setting": args.setting,
+        "source_sha256": {p: sha256_file(os.path.join(args.mtrag_dir, p))
+                          for p in ([REFERENCE_RAG] if args.setting == "reference+rag" else sorted(set(SOURCES.values())))
                           if os.path.isfile(os.path.join(args.mtrag_dir, p))},
         "excluded_train_data": bool(args.exclude_train_dir),
         "counts": {
@@ -547,7 +602,7 @@ def main():
         parts = [("test", test), ("dev", dev), ("seed", seeds)]
         for name, part in parts:
             write_jsonl(os.path.join(args.full_out, f"{name}.jsonl"),
-                        [full_row(r, human, human_rag, un) for r in part])
+                        [full_row(r, human, human_rag, un, reference_rag) for r in part])
 
     print(json.dumps(manifest["counts"], indent=2))
 

@@ -2,6 +2,7 @@
   "arguments": {
     "dev": "seeds",
     "doc_prefix_chars": 300,
+    "exclude_domains": [],
     "min_turn_chars": 25,
     "seed": 20261023,
     "seed_plan": "ANSWERABLE=8,UNANSWERABLE=8",
@@ -12,18 +13,19 @@
     "dev": {
       "by_domain_label": {
         "clapnq": {
-          "ANSWERABLE": 1,
-          "UNANSWERABLE": 3
+          "ANSWERABLE": 2,
+          "UNANSWERABLE": 2
         },
         "fiqa": {
-          "ANSWERABLE": 1,
-          "UNANSWERABLE": 3
+          "ANSWERABLE": 2,
+          "UNANSWERABLE": 2
         },
         "govt": {
-          "ANSWERABLE": 5
+          "ANSWERABLE": 2,
+          "UNANSWERABLE": 2
         },
         "ibmcloud": {
-          "ANSWERABLE": 1,
+          "ANSWERABLE": 2,
           "UNANSWERABLE": 2
         }
       },
@@ -34,38 +36,37 @@
     "left_out": {
       "by_domain_label": {
         "clapnq": {
-          "ANSWERABLE": 17
+          "ANSWERABLE": 2
         },
         "fiqa": {
-          "ANSWERABLE": 12
+          "ANSWERABLE": 2
         },
         "govt": {
-          "ANSWERABLE": 172,
-          "UNANSWERABLE": 12
+          "ANSWERABLE": 3
         },
         "ibmcloud": {
-          "ANSWERABLE": 14,
-          "UNANSWERABLE": 1
+          "ANSWERABLE": 4
         }
       },
-      "groups": 38,
-      "rows": 228
+      "groups": 7,
+      "rows": 11
     },
     "seed": {
       "by_domain_label": {
         "clapnq": {
-          "ANSWERABLE": 1,
-          "UNANSWERABLE": 3
+          "ANSWERABLE": 2,
+          "UNANSWERABLE": 2
         },
         "fiqa": {
-          "ANSWERABLE": 1,
-          "UNANSWERABLE": 3
+          "ANSWERABLE": 2,
+          "UNANSWERABLE": 2
         },
         "govt": {
-          "ANSWERABLE": 5
+          "ANSWERABLE": 2,
+          "UNANSWERABLE": 2
         },
         "ibmcloud": {
-          "ANSWERABLE": 1,
+          "ANSWERABLE": 2,
           "UNANSWERABLE": 2
         }
       },
@@ -74,29 +75,32 @@
     "test": {
       "by_domain_label": {
         "clapnq": {
-          "ANSWERABLE": 174,
-          "UNANSWERABLE": 13
+          "ANSWERABLE": 82,
+          "UNANSWERABLE": 14
         },
         "fiqa": {
-          "ANSWERABLE": 150,
+          "ANSWERABLE": 57,
+          "UNANSWERABLE": 11
+        },
+        "govt": {
+          "ANSWERABLE": 90,
           "UNANSWERABLE": 10
         },
         "ibmcloud": {
-          "ANSWERABLE": 162,
-          "UNANSWERABLE": 11
+          "ANSWERABLE": 78,
+          "UNANSWERABLE": 12
         }
       },
-      "conversations": 71,
-      "groups": 67,
-      "rows": 520
+      "conversations": 87,
+      "groups": 82,
+      "rows": 354
     }
   },
-  "excluded_train_data": true,
+  "excluded_train_data": false,
   "mtrag_commit": "53fef6f5917c7e10c436f697e69a955dbc795d81",
+  "setting": "reference+rag",
   "source_sha256": {
-    "mtrag-human/generation_tasks/RAG.jsonl": "5d5201da9fabd072fd8f6b8d051bfaafa7ef031e76722a4920c66e94cede1873",
-    "mtrag-human/generation_tasks/reference.jsonl": "b3dde4076f9f692a99513e424a0a39f57591dbe45600a4c1017aaa7a7edcfaac",
-    "mtragun-human/generation_tasks/reference.jsonl": "68053f709c928570718fd2c88455eccf974746f5bfa2206d7fd39b969acb21d4"
+    "mtrag-human/generation_tasks/reference+RAG.jsonl": "573f32e92fa810e795784809a4685e16000be8fecd3f4b3772193463c3369d3b"
   },
-  "split_version": "2"
+  "split_version": "3"
 }

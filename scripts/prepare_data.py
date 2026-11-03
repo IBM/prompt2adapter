@@ -15,9 +15,9 @@ in Evaluate). Both are outside git.
 
 - civil_comments: downloads Civil Comments from Hugging Face at a pinned revision and rebuilds the
   split (``split_civil_comments.py``), checking that it reproduces the recorded ids.
-- answerability: downloads the two MTRAG human task files at a pinned commit (about 17 MB) and writes
-  the text of exactly the recorded ids (``split_mtrag_answerability.py --recorded``), checking each
-  file's SHA-256 against the manifest.
+- answerability: downloads MTRAG's Reference + RAG human task file at a pinned commit (5 MB), checks
+  its SHA-256 against the manifest, rebuilds the split (``split_mtrag_answerability.py``) and checks
+  that it reproduces the recorded ids.
 
 ``--sample N`` also writes an N row sample of each test, drawn per label in proportion, for a quick
 run on a Mac. Run it again at any time; it rewrites the same files.
@@ -36,8 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 TASKS = ("civil_comments", "answerability")
-MTRAG_DIR = ROOT / "data" / "mtrag_answerability_v2"
-MTRAG_FILES = ("mtrag-human/generation_tasks/reference.jsonl", "mtrag-human/generation_tasks/RAG.jsonl")
+MTRAG_DIR = ROOT / "data" / "mtrag_answerability_v3"
 MTRAG_URL = "https://raw.githubusercontent.com/IBM/mt-rag-benchmark/{commit}/{path}"
 
 
@@ -58,11 +57,12 @@ def civil_comments():
 
 
 def answerability():
-    """Download the pinned MTRAG files, check them, and write the recorded rows' text."""
+    """Download the pinned MTRAG file, check it, rebuild the split from it, check that the rebuild
+    gives the recorded ids, and keep the text."""
     manifest = json.loads((MTRAG_DIR / "manifest.json").read_text())
-    commit, sums = manifest["mtrag_commit"], manifest["source_sha256"]
+    commit, sums, args = manifest["mtrag_commit"], manifest["source_sha256"], manifest["arguments"]
     with tempfile.TemporaryDirectory() as tmp:
-        for path in MTRAG_FILES:
+        for path in sums:
             dest = Path(tmp) / path
             dest.parent.mkdir(parents=True, exist_ok=True)
             url = MTRAG_URL.format(commit=commit, path=path)
@@ -71,9 +71,15 @@ def answerability():
             got = hashlib.sha256(dest.read_bytes()).hexdigest()
             if got != sums[path]:
                 sys.exit(f"answerability: {path} has SHA-256 {got}, not the manifest's {sums[path]}")
+        out = Path(tmp) / "rebuilt"
         run([sys.executable, "-I", SCRIPTS / "split_mtrag_answerability.py", "--mtrag-dir", tmp,
-             "--sources", "mtrag-human", "--recorded", MTRAG_DIR, "--full-out", MTRAG_DIR / "full"])
-    print("answerability: text written to data/mtrag_answerability_v2/full")
+             "--sources", args["sources"], "--setting", manifest["setting"], "--dev", args["dev"],
+             "--test-frac", str(args["test_frac"]), "--seed", str(args["seed"]), "--seed-plan", args["seed_plan"],
+             "--exclude-domains", ",".join(args["exclude_domains"]), "--out-dir", out, "--full-out", MTRAG_DIR / "full"])
+        for name in ("test", "dev", "seed"):
+            if not filecmp.cmp(out / f"{name}.ids.jsonl", MTRAG_DIR / f"{name}.ids.jsonl", shallow=False):
+                sys.exit(f"answerability: the rebuilt {name} split differs from {MTRAG_DIR.relative_to(ROOT)}/{name}.ids.jsonl")
+    print(f"answerability: text written to {MTRAG_DIR.relative_to(ROOT)}/full, matching the recorded split")
 
 
 def main():
