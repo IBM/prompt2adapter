@@ -43,28 +43,6 @@ contract:
   parameters:
     temperature: 0.0
     max_completion_tokens: 8
-# The prompted baseline's prompt a new run starts with (serve/baseline.py); the person may change it in Evaluate.
-baseline_prompt: |-
-  You are an evaluator for a retrieval-augmented assistant. Your task is to determine whether the provided documents contain sufficient information to answer the user's last question.
-
-  Base your decision strictly on the information present in the conversation history and the retrieved documents. Do not use any external knowledge or assumptions not explicitly stated in the provided text.
-
-  Definitions:
-  - **answerable**: The documents contain the specific facts needed to answer the question. This includes cases where you must combine multiple facts from different documents or reason over data (such as tables or timelines) to derive the answer.
-  - **unanswerable**: No documents are provided, the documents lack the necessary information, the documents are about a related but different topic, or answering the question would require outside knowledge not found in the documents.
-
-  Conversation History:
-  {conversation}
-
-  Retrieved Documents:
-  {documents}
-
-  User Question:
-  {question}
-
-  Respond with exactly one of the following labels:
-  answerable
-  unanswerable
 # No examples: the MTRAG rows share conversations and documents with the test split, so seeds for a
 # run are written or uploaded as clean rows in the seed box.
 examples: []
