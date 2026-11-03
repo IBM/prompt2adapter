@@ -1,6 +1,6 @@
 # Civil Comments: test, dev and seed split
 
-The split of Civil Comments for the toxic comment task. It is in `data/civil_comments/` and is rebuilt by `scripts/split_civil_comments.py`; the contract is `tasks/civil_comments/contract.yaml` and the demo's example flow `demo/flows/civil_comments.yaml`.
+How the toxic comments task's split was built. The split is in `data/civil_comments/`, built by `scripts/split_civil_comments.py`; the contract is `tasks/civil_comments/contract.yaml` and the example flow `demo/flows/civil_comments.yaml`.
 
 ## Source
 
@@ -11,18 +11,18 @@ Civil Comments, `google/civil_comments` at revision `f2970eb3a55777454c94069077c
 | train | 1,804,874 | 8.0% |
 | test | 97,320 | 8.0% |
 
-Each comment was rated by several crowd raters as very toxic, toxic, hard to say, or not toxic. A comment's `toxicity` is the fraction who chose toxic or very toxic, so the labels are vote shares, and many are close calls: in the test set, 102 of 400 rows have a toxicity between 0.4 and 0.6.
+Several crowd raters rated each comment as very toxic, toxic, hard to say, or not toxic. A comment's `toxicity` is the fraction who chose toxic or very toxic. The labels are therefore vote shares, and many are close calls: 102 of the 400 test rows have a toxicity between 0.4 and 0.6.
 
 A comment is `toxic` when its toxicity is at least 0.5, the threshold the challenge uses, and `civil` otherwise.
 
 ## Method
 
 1. Comments longer than 1,000 characters are left out, so a row fits a prompt and a page.
-2. Test is drawn from the dataset's test split, balanced: 200 toxic and 200 civil. At the source's rate, toxic recall would rest on about 32 rows; scores on this test are not the accuracy a model would see on the live distribution.
+2. Test is drawn from the dataset's test split, balanced at 200 toxic and 200 civil. At the source's 8% rate, toxic recall would rest on about 32 rows. Scores on this test are therefore not the accuracy a model would see on the source's distribution.
 3. Dev is drawn the same way from train, 200 of each, after dropping train comments whose normalized text equals a test comment's.
 4. Seeds are drawn from dev only, 8 of each label, from comments with a clear majority (toxicity at least 0.7, or at most 0.1).
 
-The random seed is 20261026; the output is identical across runs, and the script asserts that no normalized text is in both test and dev and that the seeds are a subset of dev.
+The random seed is 20261026, and the output is identical on every run. The script checks that no normalized text is in both test and dev, and that the seeds are a subset of dev.
 
 | split | comments | toxic | civil |
 |---|---:|---:|---:|
@@ -36,9 +36,9 @@ The random seed is 20261026; the output is identical across runs, and the script
 |---|---|
 | `data/civil_comments/{test,dev,seed}.jsonl` | ids (`civil_comments:<split>:<row>`), source row, toxicity, label |
 | `data/civil_comments/manifest.json` | arguments, source revision and SHA-256, counts |
-| `data/civil_comments/full/` | the same rows with the comment text, not in git, written by `--full-out` |
+| `data/civil_comments/full/` | the same rows with the comment text; not in git, written by `--full-out` |
 
-    python scripts/split_civil_comments.py --out-dir data/civil_comments --full-out data/civil_comments/full
+    env/bin/python scripts/split_civil_comments.py --out-dir data/civil_comments --full-out data/civil_comments/full
 
 ## Content
 

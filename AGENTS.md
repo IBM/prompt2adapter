@@ -1,6 +1,6 @@
 # Guide for coding agents
 
-Read this before changing the code. The design is in `docs/design.md`; read the section for the step you are changing.
+Read this before changing the code, and read the section of `docs/design.md` for the step you are changing.
 
 ## Layout
 
@@ -18,22 +18,22 @@ Read this before changing the code. The design is in `docs/design.md`; read the 
 
 ## Setup and checks
 
-- CUDA: `./build_env.sh` builds `./env`. Apple silicon, or a Linux CPU check of the MLX path: `./build_env_mlx.sh` builds `./env_mlx`.
-- Every module imports in either environment: `env/bin/python -c "import prompt2adapter.serve.app"`.
+- `./build_env.sh` builds `./env` (CUDA). `./build_env_mlx.sh` builds `./env_mlx` (Apple silicon, or MLX on a Linux CPU for checking).
+- The server must import in either environment: `env/bin/python -c "import prompt2adapter.serve.app"`.
 - Page scripts must parse: `uv run --no-project --with esprima scripts/check_page.py`.
-- To work on the page without GPUs, start the server with `--local` and no teachers running; every step renders, and model actions report that their model is not ready.
-- There is no test suite yet. When you change a pure function (contract parsing, rendering, `writing.parse_input`, votes, filters, scoring, `wording.parse_rule`), check it by hand on a small input and say so.
+- To work on the page without a GPU, start the server with `--local` and no teachers: every step renders, and model actions report that the model is not ready.
+- There is no test suite yet. When you change a pure function (contract parsing, rendering, `writing.parse_input`, the vote, filters, scoring, `wording.parse_rule`), check it by hand on a small input, and say that you did.
 
 ## Rules the code relies on
 
-- **The demo server never imports torch, transformers or vLLM at module level.** A login node kills a process that loads torch. Model work runs in jobs or model servers. Read safetensors headers as JSON (`backends.safetensors_keys`), not through a framework.
-- **Labeling is greedy and constrained.** Teachers labeling, the prompted student and every adapter predicting use temperature 0 and the label names as the allowed output, unless the model thinks. Writing sends no temperature, top p or top k, so each model's own `generation_config.json` applies. Do not add sampling settings to writing requests.
+- **The demo server never imports torch, transformers or vLLM at module level**, because a login node may kill a process that loads torch. Model work runs in jobs or model servers. Read safetensors headers as JSON (`backends.safetensors_keys`), not through a framework.
+- **Labeling is greedy and constrained.** Teachers labeling, the prompted student and every adapter use temperature 0, with the label names as the only allowed output unless the model thinks. Writing requests send no temperature, top p or top k, so each model's own `generation_config.json` applies; do not add sampling settings to them.
 - **Adapters train on the prompt they are scored on** (`contract.prompt_text` over `render.render`). Do not change one without the other.
 - **The writer's target is only intent.** A row's label is the teachers' blind majority or the person's label, never the target.
-- **A run's files are its state.** Every step reads and writes `runs/<task>/<run>/`; the three run modes write the same files. Add a field to a record rather than a new file when you can, and keep old fields readable.
-- **Frozen states are enforced.** The seed box and generation freeze when certification starts; a test set with predictions cannot gain rows. Check `loop.check_open` and `testset.check_open` before writing.
-- **Nothing site specific in code.** Accounts, partitions, QOS, GPU types, memory, time limits and node names belong in `configs/cluster.yaml`, read through `serve/cluster.py`. No host names, user names, absolute paths or internal service names anywhere in the repository.
-- **One vLLM version** (`pyproject.toml`, `requirements/constraints-cuda.txt`) for the server, the jobs and the local engine.
+- **A run's files are its state.** Every step reads and writes `runs/<task>/<run>/`, and all three run modes write the same files. Prefer adding a field to a record over adding a file, and keep old fields readable.
+- **Frozen states are enforced.** The seed box and generation freeze when certification starts, and a test set with predictions cannot gain rows. Call `loop.check_open` or `testset.check_open` before writing.
+- **Nothing site specific in code.** Accounts, partitions, QOS, GPU types, memory, time limits and node names belong in `configs/cluster.yaml`, read through `serve/cluster.py`. Keep host names, user names, absolute paths and internal service names out of the repository entirely.
+- **One vLLM version**, pinned in `pyproject.toml` and `requirements/constraints-cuda.txt`, for every model server and job.
 
 ## Conventions
 
@@ -41,7 +41,7 @@ Read this before changing the code. The design is in `docs/design.md`; read the 
 - No em or en dashes and no arrows in prose; no hyphenated compound modifiers. Full words in new identifiers.
 - Page scripts are plain JavaScript with no build step. Avoid syntax the parser check rejects, such as `??`; use `x == null ? y : x`.
 - New API routes go in `serve/app.py` behind `Depends(authorized)`, return JSON, and raise `HTTPException` with a message the page can show.
-- Keep functions where their step's other functions are; a new module needs a reason.
+- Put a function beside the rest of its step's code; add a module only when there is a reason to.
 
 ## Where to change things
 
@@ -59,4 +59,4 @@ Read this before changing the code. The design is in `docs/design.md`; read the 
 
 - Do not commit model weights, run directories, logs, `configs/cluster.yaml`, the `full/` text of a split, or credentials.
 - Do not add a dependency outside `pyproject.toml`'s `dependencies` and extras, or one that is not on public PyPI.
-- Do not send task data to a hosted service. Every model runs on the user's own hardware; a hosted or self hosted judge, if one is ever added, is an OpenAI compatible endpoint whose base URL, model and key variable are set in config, off by default.
+- Do not send task data to a hosted service: every model runs on the user's own hardware. If a judge model is ever added, make it a hosted or self hosted OpenAI compatible endpoint, with its base URL, model and key variable set in config, and off by default.

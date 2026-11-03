@@ -1,35 +1,35 @@
-# SLURM settings for the demo's GPU jobs. Copy this file to configs/cluster.yaml (or point
-# P2A_CLUSTER_CONFIG at another path) and set the values your cluster needs. Every job the demo
+# SLURM settings for the demo's GPU jobs. Copy this file to configs/cluster.yaml (or set
+# P2A_CLUSTER_CONFIG to another path) and fill in what your cluster requires. Every job the demo
 # submits (a model server, a training job, an evaluation job) asks for one GPU with these settings.
-# Leave a value empty to omit that sbatch flag and take the cluster's default.
+# An empty value leaves that sbatch flag out, so the cluster's default applies.
 
 account: ""          # --account
 partition: ""        # --partition
 qos: ""              # --qos
 
-# The GPU each job asks for. The models are BF16 and need 80 GB or more of GPU memory; the demo was
-# tested on H200 (141 GB). gpu_type is the GRES type your cluster names (sinfo -o "%G"); leave it
-# empty to ask for any GPU (--gres=gpu:1).
+# The GPU each job asks for. The models run in BF16 and need 80 GB or more of GPU memory; the demo
+# was tested on H200 (141 GB). gpu_type is the GRES type your cluster uses (sinfo -o "%G"); empty
+# asks for any GPU (--gres=gpu:1).
 gpu_type: ""
 cpus_per_task: 16
 memory: 160G
 
-# Wall clock limits. A model server for the header or for Compare runs a demo session; the three
-# teachers hold their GPUs through a whole round of annotation.
+# Wall clock limits. Teachers and test writers keep their GPUs through a whole annotation session;
+# Compare's student serves for a demo session; job covers each Train and Evaluate job.
 time_limits:
-  serve: "03:00:00"
   teachers: "06:00:00"
-  job: "06:00:00"     # Train and Evaluate
+  serve: "03:00:00"
+  job: "06:00:00"
 
 # Nodes never to run on, comma separated (--exclude).
 exclude: ""
 
-# Further sbatch flags, added to every job as they are written, for example ["--constraint=a100"].
+# Further sbatch flags added to every job as written, for example ["--constraint=a100"].
 extra_flags: []
 
-# Optional: more than one placement to choose among. When listed, each job goes to the placement
-# that sbatch --test-only estimates will start soonest, and one stuck pending on a GPU limit moves
-# to the next after a minute. Each entry overrides the values above.
+# Optional: several placements to choose among. Each job goes to the one sbatch --test-only
+# estimates will start soonest, and a job that waits a minute on a GPU limit moves to the next.
+# Each entry overrides the values above.
 # placements:
 #   - {partition: gpu-short, qos: high}
 #   - {partition: gpu, qos: normal}

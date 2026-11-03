@@ -1,18 +1,16 @@
 #!/bin/bash
-# The prompt2adapter demo on one machine: the same page as on a cluster, every model local, no SLURM
-# (docs/running.md). The local counterpart of scripts/demo.sh and connect.sh.
-# On an Apple silicon Mac every model runs on MLX, from ./env_mlx; on a machine with one NVIDIA GPU of
-# 80 GB or more the BF16 models run through vLLM, from ./env. P2A_ENGINE=mlx or vllm chooses; by
-# default vLLM where nvidia-smi finds a GPU and ./env has vLLM, else MLX.
+# The prompt2adapter demo on one machine, with every model local and no SLURM (docs/running.md).
+# On an Apple silicon Mac, models run on MLX from ./env_mlx; with an NVIDIA GPU of 80 GB or more,
+# they run on vLLM from ./env. The default is vLLM when nvidia-smi finds a GPU and ./env has vLLM,
+# else MLX; P2A_ENGINE=mlx or P2A_ENGINE=vllm chooses.
 #
-#   scripts/local.sh            start the server (or show it, if it is already running) and open the page
+#   scripts/local.sh            start the server, or show it if it is running, and open the page
 #   scripts/local.sh stop       stop the server and every model and job it started
-#   scripts/local.sh restart    stop, then start, after pulling new code
+#   scripts/local.sh restart    stop, then start
 #   scripts/local.sh log        follow the server's output (Ctrl-C leaves it running)
 #
-# The server runs in the background, so closing this terminal leaves it up; the teachers are started
-# from the page. Needs ./env (./build_env.sh) or ./env_mlx (./build_env_mlx.sh) and the models on
-# disk (see the README). Anything after start goes to the server, for example
+# The server runs in the background, so it keeps running when this terminal closes. Start the
+# teachers from the page. Arguments after start go to the server, for example
 # scripts/local.sh start --model google/gemma-4-31B-it.
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
@@ -110,7 +108,7 @@ case "$command" in
         tail -f "$LOG"
         ;;
     *)
-        sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'
+        sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
         exit 2
         ;;
 esac

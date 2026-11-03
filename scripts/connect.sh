@@ -1,11 +1,11 @@
 #!/bin/bash
-# The prompt2adapter demo, on the laptop: connect to the demo running on a cluster's login node and open it.
+# Connect your laptop to the prompt2adapter demo on a cluster's login node, and open the page.
 #
-#   scripts/connect.sh you@login-node      the first time (scripts/demo.sh prints this line)
-#   scripts/connect.sh                     after that; the login node is remembered
+#   scripts/connect.sh you@login-node      the first time (scripts/demo.sh prints this command)
+#   scripts/connect.sh                     later; the login node is remembered
 #
-# Keep it running while you use the page; Ctrl-C closes the connection. Needs only ssh access to
-# the login node, the same as logging in.
+# Keep it running while you use the page; Ctrl-C closes the connection. It needs only ssh access
+# to the login node.
 set -euo pipefail
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
     BOLD=$'\e[1m' GREEN=$'\e[32m' YELLOW=$'\e[33m' RED=$'\e[31m' CYAN=$'\e[36m' RESET=$'\e[0m'

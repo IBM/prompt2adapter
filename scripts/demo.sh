@@ -1,15 +1,14 @@
 #!/bin/bash
-# The prompt2adapter demo on a SLURM cluster's login node. One command, no flags needed:
+# The prompt2adapter demo on a SLURM cluster's login node.
 #
-#   scripts/demo.sh            start the demo (or show it, if it is already running)
-#   scripts/demo.sh stop       stop the demo and its GPU jobs: teachers, test writers, the student,
-#                              and any model job of this demo that no record points to
-#   scripts/demo.sh restart    restart the server, keeping the GPU job, to pick up new code
-#   scripts/demo.sh restart --gpu   restart the GPU job as well
-#   scripts/demo.sh log        watch the server (Ctrl-b d to leave it running)
-#   scripts/demo.sh start --no-gpu   the server only; start teachers from the page
+#   scripts/demo.sh            start the demo, or show it if it is running
+#   scripts/demo.sh stop       stop the server and every GPU job it started
+#   scripts/demo.sh restart    restart the server, keeping the GPU jobs
+#   scripts/demo.sh restart --gpu   restart the GPU jobs too
+#   scripts/demo.sh log        attach to the server's output (Ctrl-b d detaches)
+#   scripts/demo.sh start --no-gpu   start only the server; start teachers from the page
 #
-# Then, on the laptop: scripts/connect.sh
+# Then, on your laptop, run the scripts/connect.sh command it prints.
 #
 # The server runs in a tmux session, so it keeps running after you log out. Its GPU jobs use the
 # account, partition, QOS and resources in configs/cluster.yaml (copied from cluster.example.yaml;
@@ -146,7 +145,7 @@ case "$command" in
         tmux attach -t "$SESSION"
         ;;
     *)
-        sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
+        sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'
         exit 2
         ;;
 esac

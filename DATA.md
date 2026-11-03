@@ -2,7 +2,7 @@
 
 ## Datasets
 
-The recorded splits under `data/` hold identifiers, labels and provenance only. The split scripts download each source and write the text locally (`--full-out`, not in git).
+The recorded splits under `data/` hold ids, labels and provenance only. The split scripts download each source and write the text locally, outside git (`--full-out`).
 
 | dataset | source and revision | licence | used for | card |
 |---|---|---|---|---|
@@ -23,6 +23,6 @@ Every model the demo serves (`demo/serve_models.yaml`, `src/prompt2adapter/pipel
 | [google/gemma-4-12B-it](https://huggingface.co/google/gemma-4-12B-it) | student | Apache 2.0 |
 | [openai/gpt-oss-120b](https://huggingface.co/openai/gpt-oss-120b), [openai/gpt-oss-20b](https://huggingface.co/openai/gpt-oss-20b) | test writers (optional) | Apache 2.0, with OpenAI's usage policy |
 
-On Apple silicon the Granite models run as IBM's own 4 bit MLX builds (`ibm-granite/granite-4.2-30b-q4-mlx`, `ibm-granite/granite-4.2-8b-q4-mlx`); Qwen3.8 27B and Gemma 4 31B are converted locally from their official weights by `scripts/convert_mlx.py`.
+On Apple silicon, Granite runs as IBM's 4 bit MLX builds (`ibm-granite/granite-4.2-30b-q4-mlx`, `ibm-granite/granite-4.2-8b-q4-mlx`), and `scripts/convert_mlx.py` converts Qwen3.8 27B and Gemma 4 31B locally from their official weights.
 
-The teachers' licences permit training on their outputs. An adapter trained here is a derivative of its student and carries the student's licence. No model weights are distributed with this repository.
+The teachers' licences permit training on their outputs. An adapter is a derivative of its student and carries the student's licence. This repository distributes no model weights.
