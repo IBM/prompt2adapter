@@ -148,9 +148,13 @@ def train(s, task, name, student, kinds):
     return out
 
 
-def evaluate(s, task, name, student, systems):
+def evaluate(s, task, name, student, systems, before_scoring=None):
+    """Add the recorded test set, then score each system on it. ``before_scoring`` runs between the
+    two: predictions placed in the run freeze its test set, so they can only come after it."""
     r = s.call(f"/api/runs/{task}/{name}/test/recorded", {})
     say(f"test set: {r['added']} rows from the recorded split")
+    if before_scoring:
+        before_scoring()
     for system in systems:
         s.call(f"/api/evaluate/{task}/{name}/systems/{system}", {"student": student})
         say(f"scoring {system}")
@@ -249,13 +253,14 @@ def main():
             trained = time.time()
             systems = list(recipe["systems"])
             reuse = a.baseline_once and done
+            before = None
             if reuse:
-                first = Path(done[0]["run_dir"])
-                copy_baseline(first, Path(s.call(f"/api/runs/{t}/{name}")["path"]), student_base, systems)
+                first, here = Path(done[0]["run_dir"]), Path(s.call(f"/api/runs/{t}/{name}")["path"])
+                before = lambda first=first, here=here, baseline=systems: copy_baseline(first, here, student_base, baseline)
                 systems = []
             adapters = [x["name"] for x in s.call(f"/api/evaluate/{t}/{name}?student={urllib.parse.quote(a.student)}")["systems"]
                         if x.get("adapter")]
-            evaluate(s, t, name, a.student, systems + adapters)
+            evaluate(s, t, name, a.student, systems + adapters, before_scoring=before)
             record = {"recipe": a.recipe, "task": task, "run": k, "name": f"{t}/{name}",
                       "run_dir": s.call(f"/api/runs/{t}/{name}")["path"], "engine": mode.get("engine") or "slurm",
                       "local": mode.get("local", False), **where(s), "student": a.student, "generated_rows": recipe["rows"],
