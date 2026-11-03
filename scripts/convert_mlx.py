@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """Convert the teachers that have no official MLX build to 4 bit MLX, from their official weights.
 
 Qwen3.8-27B and Gemma 4 31B have no MLX build from their makers, and community conversions can be

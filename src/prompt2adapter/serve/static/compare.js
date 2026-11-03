@@ -1,3 +1,9 @@
+/*
+ * Copyright IBM Corp. 2026
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 // The Compare step: one instance (from what trained, the seeds or the test set, or written on the
 // page), and any of the systems run on it, their outputs side by side: the three teachers, the
 // student prompted with thinking on and off, and the student with each adapter. The scores over a

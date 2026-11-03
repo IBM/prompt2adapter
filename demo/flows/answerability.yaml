@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 # An example flow for the demo's first step, "Describe the task": a task contract and a few
 # labeled examples a person starts from. The page lists every file in demo/flows/; saving
 # from the page writes a new one beside these. Files with `builtin: true` ship with the repository.

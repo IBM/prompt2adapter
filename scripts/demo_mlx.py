@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """The demo's flow on a laptop: the same steps and the same run files, with every model on MLX.
 
 The demo server (docs/running.md) serves each model as a vLLM job on a GPU, or locally. This
@@ -43,7 +48,6 @@ import gc
 import json
 import os
 import shutil
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -57,7 +61,7 @@ from prompt2adapter.serve import loop  # noqa: E402
 from prompt2adapter.serve import review as review_mod  # noqa: E402
 from prompt2adapter.serve import seeds as seeds_mod  # noqa: E402
 from prompt2adapter.serve import testset as testset_mod  # noqa: E402
-from prompt2adapter.stages.generation import prompts, teachers, writing  # noqa: E402
+from prompt2adapter.stages.generation import teachers, writing  # noqa: E402
 from prompt2adapter.stages.paths import REPO_ROOT  # noqa: E402
 
 # As in the page's local mode (serve/local.NO_THINKING): Granite 4.2 30B writes and labels without

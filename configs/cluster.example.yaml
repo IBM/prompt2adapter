@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 # SLURM settings for the demo's GPU jobs. Copy this file to configs/cluster.yaml (or set
 # P2A_CLUSTER_CONFIG to another path) and fill in what your cluster requires. Every job the demo
 # submits (a model server, a training job, an evaluation job) asks for one GPU with these settings.

@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """The environment a GPU job runs in: the virtual environment's own libraries and CUDA toolkit.
 
 flashinfer compiles vLLM's sampling kernels at start against the toolkit ``CUDA_HOME`` names, which

@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """The teachers write new inputs, then every teacher labels every row, in rounds.
 
 Generation runs in small rounds a person steers (docs/design.md): round k

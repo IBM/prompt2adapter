@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 # Build ./env_mlx, the environment for Apple silicon: this package with its mlx extra (every model
 # at 4 bits through MLX on the GPU, LoRA training with mlx-lm). It has no vLLM and no CUDA, which do
 # not exist on macOS. On Linux it builds for MLX's CPU backend, to check the same code.

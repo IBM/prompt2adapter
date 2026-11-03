@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """Attach a PEFT adapter to a base model: LoRA, or aLoRA when the config names invocation tokens.
 
 ``wrap`` returns the base model untouched when no ``lora_config`` is given (a full fine tune). Not

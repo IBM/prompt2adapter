@@ -1,4 +1,9 @@
 #!/bin/bash
+
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 # Connect your laptop to the prompt2adapter demo on a cluster's login node, and open the page.
 #
 #   scripts/connect.sh you@login-node      the first time (scripts/demo.sh prints this command)
@@ -20,7 +25,7 @@ if [ $# -gt 0 ]; then
 elif [ -f "$SAVED" ]; then
     LOGIN=$(cat "$SAVED")
 else
-    sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '7,13p' "$0" | sed 's/^# \{0,1\}//'
     exit 2
 fi
 STATE=.prompt2adapter/serve

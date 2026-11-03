@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """The scores table that Evaluate shows, and the Compare step: one instance, answered by each system.
 
 - ``table(run)``: every prediction file under ``<run>/predictions/test``, scored as the report scores
@@ -28,7 +32,7 @@ import httpx
 from prompt2adapter.pipeline import bases as bases_mod
 from prompt2adapter.pipeline import contract as contract_mod
 from prompt2adapter.pipeline import predict as predict_mod
-from prompt2adapter.pipeline import render, report, runs, score
+from prompt2adapter.pipeline import render, report, runs
 from prompt2adapter.serve import backend as backend_mod
 from prompt2adapter.stages.paths import REPO_ROOT
 
@@ -50,7 +54,6 @@ def runs_with_predictions():
 def _table_inputs(run):
     """What the table is computed from, with each file's size and modification time: the test set,
     every prediction file, and the contract. A change to any of them makes the cached table stale."""
-    c = contract_mod.load(run / "contract.yaml")
     files = [run / "splits" / "test.jsonl", run / "contract.yaml", *sorted((run / "predictions" / "test").glob("*.jsonl"))]
     out = []
     for f in files:

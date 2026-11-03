@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """Turn an exported run's rows into training Parquet.
 
     python -m prompt2adapter.stages.transform --config <run>/train/<task>/<base>/<kind>/transform.yaml

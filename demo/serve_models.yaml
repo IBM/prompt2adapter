@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 # The models in the demo, by family, then version, then size.
 #
 # `teachers` are the models the header offers and serves, one at a time, with

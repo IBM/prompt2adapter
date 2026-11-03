@@ -1,4 +1,9 @@
 #!/bin/bash
+
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 # A demo model server: one GPU serving one model with vLLM. Submitted by the demo server
 # (prompt2adapter.serve.backend) with the account, partition, QOS and resources from
 # configs/cluster.yaml, or run directly by local mode on one machine. By hand:

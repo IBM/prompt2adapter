@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """Where models run: vLLM on a CUDA GPU, or MLX on an Apple M series laptop.
 
 The steps that call a model (teachers writing and labeling inputs, the prompted baseline, an

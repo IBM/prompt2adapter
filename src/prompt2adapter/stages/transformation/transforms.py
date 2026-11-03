@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """Stage one of the transform: the exported rows as prompt and completion folds.
 
 ``pipeline/export.py`` writes the rows already in prompt and completion form, so this stage only

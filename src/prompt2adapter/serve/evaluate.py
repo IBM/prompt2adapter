@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """The demo's Evaluate step: every system on the run's test set, one GPU job each.
 
 The systems are the prompted student with thinking on (the headline baseline), the prompted student

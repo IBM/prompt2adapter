@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """The test set of a demo run, chosen in the Evaluate step after training.
 
 Every adapter and the prompted student are scored on it, so its labels are a person's: the run's

@@ -20,7 +20,7 @@ Read this before changing the code, and read the section of `docs/design.md` for
 
 - `./build_env.sh` builds `./env` (CUDA). `./build_env_mlx.sh` builds `./env_mlx` (Apple silicon, or MLX on a Linux CPU for checking).
 - The server must import in either environment: `env/bin/python -c "import prompt2adapter.serve.app"`.
-- Page scripts must parse: `uv run --no-project --with esprima scripts/check_page.py`.
+- Lint with `ruff check src scripts` (the `dev` extra), and check that the page scripts parse: `uv run --no-project --with esprima scripts/check_page.py`.
 - To work on the page without a GPU, start the server with `--local` and no teachers: every step renders, and model actions report that the model is not ready.
 - There is no test suite yet. When you change a pure function (contract parsing, rendering, `writing.parse_input`, the vote, filters, scoring, `wording.parse_rule`), check it by hand on a small input, and say that you did.
 
@@ -37,6 +37,8 @@ Read this before changing the code, and read the section of `docs/design.md` for
 
 ## Conventions
 
+- Every source file starts with the SPDX header (`Copyright IBM Corp. 2026`, `SPDX-License-Identifier: Apache-2.0`); see `CONTRIBUTING.md`.
+- Commits are signed off (`git commit -s`); the DCO check refuses a pull request without it.
 - Comments and docstrings say what the code does and why, in plain formal English. No dates, job ids, run names or history of how the code came to be; that belongs in commit messages.
 - No em or en dashes and no arrows in prose; no hyphenated compound modifiers. Full words in new identifiers.
 - Page scripts are plain JavaScript with no build step. Avoid syntax the parser check rejects, such as `??`; use `x == null ? y : x`.
@@ -58,5 +60,5 @@ Read this before changing the code, and read the section of `docs/design.md` for
 ## What not to do
 
 - Do not commit model weights, run directories, logs, `configs/cluster.yaml`, the `full/` text of a split, or credentials.
-- Do not add a dependency outside `pyproject.toml`'s `dependencies` and extras, or one that is not on public PyPI.
+- Do not add a dependency outside `pyproject.toml`'s `dependencies` and extras, or one that is not on public PyPI. The version is in `VERSION` only.
 - Do not send task data to a hosted service: every model runs on the user's own hardware. If a judge model is ever added, make it a hosted or self hosted OpenAI compatible endpoint, with its base URL, model and key variable set in config, and off by default.

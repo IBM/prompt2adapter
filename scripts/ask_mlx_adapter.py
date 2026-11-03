@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """Ask an adapter served by scripts/serve_mlx_adapter.sh for the label of one input.
 
 Builds the prompt the adapter was trained on (``contract.prompt_text`` over the rendered input)

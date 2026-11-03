@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """Train one LoRA or aLoRA adapter from the Parquet ``stages.transform`` wrote.
 
     python -m prompt2adapter.stages.train --config <run>/train/<task>/<base>/<kind>/train.yaml

@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """Write docs/teacher_prompts.md: every teacher prompt from configs/prompts/teacher.yaml, rendered
 for a task's contract and seeds, so the prompts can be read and shared without the code.
 

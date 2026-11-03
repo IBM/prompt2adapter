@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """Generate and annotate in local mode, with one teacher in memory at a time.
 
 On a cluster each teacher is a vLLM job on its own GPU, and ``loop.generate`` has all three write and

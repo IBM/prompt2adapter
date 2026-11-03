@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """A model server for the demo: one SLURM job running vLLM on a GPU node.
 
 The demo server runs on a login node with no GPU and starts this job through ``serve/cluster.py``.
@@ -13,7 +17,6 @@ The states, as ``status()`` reports them: ``stopped`` (no job), ``pending`` (que
 import json
 import os
 import secrets
-import subprocess
 import time
 from dataclasses import dataclass
 from pathlib import Path

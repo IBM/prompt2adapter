@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """Sample inputs for the first step, "Describe the task": a few rows the served model writes from
 the task as the person has described it so far, so they can see what the task looks like before
 any generation round, and keep the ones they like as examples.

@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """How one row's input is shown to a model and to an annotator, per the contract's ``input.render``.
 
 ``conversation``: the row has ``messages``, a list of {role, content} with an optional

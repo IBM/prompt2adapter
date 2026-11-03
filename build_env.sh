@@ -1,4 +1,9 @@
 #!/bin/bash
+
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 # Build ./env, the environment for a SLURM cluster or one NVIDIA GPU: this package, editable, with
 # its cuda extra (vLLM, transformers, peft, trl), against requirements/constraints-cuda.txt, the
 # exact versions the demo was run with.

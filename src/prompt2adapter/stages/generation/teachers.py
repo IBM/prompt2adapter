@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """Teacher models: label rows and write new inputs.
 
 A teacher is a model id, a revision, and whether it thinks. The three on the shortlist and their

@@ -4,13 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "prompt2adapter"
-version = "1.0.0"
+dynamic = ["version"]
 description = "From a task description and a few labeled examples to trained LoRA and aLoRA adapters, measured against prompting the same model."
 readme = "README.md"
-license = "Apache-2.0"
-license-files = ["LICENSE", "NOTICE"]
+license = { text = "Apache-2.0" }
 requires-python = ">=3.12"
-authors = [{ name = "Khoi-Nguyen Tran" }]
+authors = [{ name = "Khoi-Nguyen Tran", email = "kndtran@ibm.com" }]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Operating System :: POSIX :: Linux",
@@ -50,9 +49,9 @@ mlx = [
     "mlx>=0.26.3",
     "mlx-lm>=0.26.4",
 ]
-
-[project.urls]
-Repository = "https://github.ibm.com/kndtran/prompt2adapter-external"
+dev = [
+    "ruff>=0.4",
+]
 
 [project.scripts]
 p2a-serve = "prompt2adapter.serve.app:main"
@@ -71,5 +70,13 @@ where = ["src"]
 "prompt2adapter.stages.annotation" = ["templates/*.html"]
 "prompt2adapter.serve" = ["static/*"]
 
+[tool.setuptools.dynamic]
+version = { file = "VERSION" }
+
 [tool.ruff]
 line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+# Lambdas bound to names and single letter names such as l are deliberate in this code.
+ignore = ["E731", "E741"]

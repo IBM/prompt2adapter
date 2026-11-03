@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """score predictions on test, the prompted baseline and every adapter with one scorer.
 
 Accuracy and weighted F1 are the headline, as the Granite model cards report them; F1 per label and

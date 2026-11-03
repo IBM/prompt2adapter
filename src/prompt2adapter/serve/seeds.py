@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """The seed box of Generate and annotate: a demo run's seeds are exactly the rows in ``seeds.jsonl``,
 the list the page shows. Nothing else is shown to the writers as an example, and nothing else
 counts as the person's labeled handful (docs/design.md).

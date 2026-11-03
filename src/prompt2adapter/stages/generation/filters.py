@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """filter generated rows, each filter its own step with a count, then report balance.
 
 Filters, in order:
@@ -18,7 +22,6 @@ annotate stage's ``page`` phase calls it.
 """
 
 import collections
-import json
 import re
 
 from prompt2adapter.pipeline import contract as contract_mod

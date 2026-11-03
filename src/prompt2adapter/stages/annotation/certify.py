@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """Certify generated labels with a few human labels: one sequential test per stratum.
 
 The method is docs/design.md. Once the generation process is frozen,

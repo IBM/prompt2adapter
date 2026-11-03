@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """The measures beside accuracy that say where an adapter differs from prompting.
 
 Read from prediction records (``pipeline/predict.py``, or a reference model's in the same format):

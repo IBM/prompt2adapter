@@ -1,4 +1,9 @@
 #!/bin/bash
+
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 # Serve a base model with an MLX LoRA adapter on the laptop, as an OpenAI compatible API.
 #
 #   scripts/serve_mlx_adapter.sh RUN [BASE] [PORT]

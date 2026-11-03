@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """Rebuild the test, dev and seed split of MTRAG answerability, deterministically.
 
 Reads the MTRAG human tasks (and, for version 1, the MTRAG-UN tasks) from a checkout of

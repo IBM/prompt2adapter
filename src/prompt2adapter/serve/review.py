@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """The review state of a demo run's generated rows, in ``review.json``: one entry per row, which the
 page shows and the person changes, and from which ``filtered.jsonl`` (what trains) is rebuilt.
 

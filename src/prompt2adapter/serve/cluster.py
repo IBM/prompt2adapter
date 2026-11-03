@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """SLURM for the demo's GPU jobs: where a job goes, submitting it, and its state.
 
 Every setting comes from ``configs/cluster.yaml`` (copied from ``configs/cluster.example.yaml``;

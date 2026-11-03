@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """Example flows for the demo's first step, "Describe the task".
 
 A flow is one YAML file: a title and summary, the task contract (the same fields as

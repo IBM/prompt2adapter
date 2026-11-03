@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """The pipeline: from a task description and a few labeled examples to trained adapters and a report
 (docs/design.md).
 

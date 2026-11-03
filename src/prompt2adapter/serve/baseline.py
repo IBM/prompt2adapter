@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """The prompted baseline's prompt, chosen by the person in the Evaluate step.
 
 The prompted student is what every adapter is compared against, so the person decides how it is

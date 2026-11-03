@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """The three annotation tasks a person does, each with its own page, its own row selection and its own
 effect (docs/design.md):
 
@@ -20,7 +24,6 @@ built for one batch at a time, 5 rows.
 import collections
 import json
 import random
-from pathlib import Path
 
 from scipy.stats import beta
 

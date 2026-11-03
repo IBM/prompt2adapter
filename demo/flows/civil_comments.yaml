@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 # An example flow for the demo's first step, "Describe the task" (demo/flows/answerability.yaml
 # says how flows work). Examples are dev seeds from data/civil_comments/seed.jsonl; test rows are never put
 # in a flow.

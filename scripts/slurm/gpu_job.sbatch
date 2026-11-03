@@ -1,4 +1,9 @@
 #!/bin/bash
+
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 # One GPU running one demo job (a Train or Evaluate script), submitted by the demo server
 # (prompt2adapter.serve.cluster) with the account, partition, QOS and resources from
 # configs/cluster.yaml. By hand: sbatch [your flags] scripts/slurm/gpu_job.sbatch <command and args>

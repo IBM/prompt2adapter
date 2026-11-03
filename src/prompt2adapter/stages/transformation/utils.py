@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """Which columns trl's SFTTrainer emits, on either side of the trl 1.8 change.
 
 Through trl 1.7 SFTTrainer emitted a ``completion_mask`` column and the collator derived ``labels``

@@ -1,3 +1,9 @@
+/*
+ * Copyright IBM Corp. 2026
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 // The Train step: a run's training rows, and its adapters trained on the student.
 //
 // Uses index.html's helpers: $, api, esc, fmtSeconds, since. The run and the student come from the Generate step (the

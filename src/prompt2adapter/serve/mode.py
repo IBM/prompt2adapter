@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """Whether the demo server runs locally (``p2a-serve --local``, every model on this machine) or on a
 SLURM cluster, and with which engine. Its own module, so ``backend.py`` can read it without importing
 ``local.py``, which builds on it.

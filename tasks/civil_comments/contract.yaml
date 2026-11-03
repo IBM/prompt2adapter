@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 # Civil Comments toxicity (docs/data/civil_comments.md). A comment's gold label is toxic when at least half its raters called it
 # toxic or very toxic.
 name: civil_comments

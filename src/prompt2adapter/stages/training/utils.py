@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """The training callbacks: early stopping, per epoch checkpoints, a progress log for the demo's Train
 page, and halting on a NaN loss."""
 
@@ -7,6 +11,10 @@ import torch.distributed as dist
 from torch.distributed.checkpoint.state_dict import StateDictOptions, get_model_state_dict
 from torch.distributed.fsdp import FullyShardedDataParallel as FSDP
 from transformers import TrainerCallback
+
+# How an FSDP model's weights are gathered for saving: the full, unsharded state dict, on the CPU
+# of rank 0 only, so no rank holds a second full copy on its GPU.
+_FULL_STATE_DICT_ON_RANK0 = StateDictOptions(full_state_dict=True, cpu_offload=True)
 
 
 def _cast_state_dict_for_save(model, state_dict, save_dtype=None):

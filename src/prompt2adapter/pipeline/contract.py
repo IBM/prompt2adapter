@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """The task contract: what the task is, in one file every later step reads.
 
 A contract is YAML, for a classification task:

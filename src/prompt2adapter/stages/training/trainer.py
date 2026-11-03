@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """The training loop: a LoRA or aLoRA adapter (or a full fine tune) on the Parquet the transform wrote.
 
 ``resolve_training_arguments`` builds the ``TrainingArguments`` from a config without a GPU or a
@@ -8,8 +12,6 @@ hand first.
 
 import logging
 import pprint
-import sys
-from pathlib import Path
 
 from prompt2adapter.stages.training import peft_adapter
 import datasets

@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """the training rows, and the stage configs that train each adapter kind on each base.
 
 Training rows are the filtered generated rows, with a person's label wherever the annotation page

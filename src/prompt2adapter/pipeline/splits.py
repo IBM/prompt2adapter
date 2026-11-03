@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """put the task's test, dev and seed rows in the run, as full rows the other steps read.
 
 The example tasks have splits built by scripts under ``scripts/`` and recorded under ``data/<task>/``

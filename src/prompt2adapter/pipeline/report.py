@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """the report, every adapter against the prompted baseline on test, with the data's path.
 
 Reads every ``predictions/test/<base>.<name>.jsonl`` and the counts each earlier step wrote, and

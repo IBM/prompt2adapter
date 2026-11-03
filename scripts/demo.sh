@@ -1,4 +1,9 @@
 #!/bin/bash
+
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 # The prompt2adapter demo on a SLURM cluster's login node.
 #
 #   scripts/demo.sh            start the demo, or show it if it is running
@@ -145,7 +150,7 @@ case "$command" in
         tmux attach -t "$SESSION"
         ;;
     *)
-        sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'
+        sed -n '7,21p' "$0" | sed 's/^# \{0,1\}//'
         exit 2
         ;;
 esac

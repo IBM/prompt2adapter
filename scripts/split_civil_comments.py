@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """Rebuild the test/dev/seed split of Civil Comments toxicity, deterministically.
 
 Reads Civil Comments (google/civil_comments, CC0, the Jigsaw Unintended Bias in Toxicity

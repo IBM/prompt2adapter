@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """Parse every page script, so a syntax error is caught before the page is opened.
 
     uv run --with esprima scripts/check_page.py

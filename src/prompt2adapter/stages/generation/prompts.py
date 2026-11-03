@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """The teacher prompts, read from ``configs/prompts/teacher.yaml`` so they can be read and shared
 without the code. ``--prompts PATH`` on a step, or ``P2A_PROMPTS``, points at another copy.
 

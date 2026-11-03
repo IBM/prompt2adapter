@@ -1,3 +1,9 @@
+/*
+ * Copyright IBM Corp. 2026
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 // The Evaluate step: a test set the person provides or creates, then every system scored on it, the
 // prompted student (thinking on and off) and each adapter, with output tokens and seconds per
 // decision beside the headline metrics, and the tradeoff between them.

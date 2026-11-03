@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """A model on MLX behind the HTTP the demo server sends vLLM, for the demo's local mode.
 
 One process serves one model on 127.0.0.1, as ``scripts/slurm/vllm_serve.sbatch`` serves one on a

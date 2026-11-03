@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """LoRA training on MLX, for an Apple silicon Mac.
 
 ``prepare`` writes, into ``train/<task>/<base>/mlx_lora/``:

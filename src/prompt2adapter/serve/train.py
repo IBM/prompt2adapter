@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """The demo's Train step: a run's training rows, and its adapters trained on the student. Scoring
 them on test is the Evaluate step's (``serve/evaluate.py``).
 

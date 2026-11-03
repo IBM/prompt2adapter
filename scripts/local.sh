@@ -1,4 +1,9 @@
 #!/bin/bash
+
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 # The prompt2adapter demo on one machine, with every model local and no SLURM (docs/running.md).
 # On an Apple silicon Mac, models run on MLX from ./env_mlx; with an NVIDIA GPU of 80 GB or more,
 # they run on vLLM from ./env. The default is vLLM when nvidia-smi finds a GPU and ./env has vLLM,
@@ -108,7 +113,7 @@ case "$command" in
         tail -f "$LOG"
         ;;
     *)
-        sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
+        sed -n '7,19p' "$0" | sed 's/^# \{0,1\}//'
         exit 2
         ;;
 esac

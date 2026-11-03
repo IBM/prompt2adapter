@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """Predict labels on a split: the prompted base model or a trained adapter.
 
 Both read the same prompt, ``contract.prompt_text`` over the rendered input, the one the adapter

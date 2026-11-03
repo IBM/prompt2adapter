@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """The demo's local mode: models and jobs as processes on this machine instead of SLURM jobs.
 
 ``p2a-serve --local`` runs the same page on one machine, with one of two engines (``mode.ENGINE``):

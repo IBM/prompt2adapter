@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """Write each demo task's recorded test split as a file to upload in the Evaluate step's test set:
 JSONL in the seed box's shape (``label`` and the task's input, the documents message first for a
 conversation task), and the same rows as CSV.

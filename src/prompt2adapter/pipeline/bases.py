@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """The students adapters train on, and what each needs that the stages do not know.
 
 ``alora_invocation``: the string aLoRA activates on, the start of the assistant turn in that model's

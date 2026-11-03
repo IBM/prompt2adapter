@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """The prompt2adapter demo server: the UI, and the API it calls.
 
 On a SLURM cluster it runs on the login node, which has no GPU, and each model runs in a vLLM job on

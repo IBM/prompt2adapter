@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """The demo's Generate and annotate step: a seed box the person fills, three served teachers who
 write and label rows from those seeds, and the person's review of each row as it arrives.
 

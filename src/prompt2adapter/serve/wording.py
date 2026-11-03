@@ -1,3 +1,7 @@
+# Copyright IBM Corp. 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """Wording suggestions on Describe the task: the header's teacher proposes clearer text for a field of
 the task, or a rule that settles a sample it labeled differently from the label it was asked for.
 
