@@ -1,0 +1,341 @@
+<title>__TITLE__</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+/* The annotation template for all three tasks (docs/design.md): settle the
+   definition (label, plus a one sentence rule), review inputs (keep or a reject reason, no labels
+   shown) and certify labels (label). One row at a
+   time in a reading column, one key per option, answers saved in the browser, copied out as text.
+   DATA.task picks the task; DATA.options lists its keys. */
+:root {
+  --bg: #f4f5f7; --surface: #ffffff; --ink: #1a2230; --muted: #5b6676; --line: #dce0e6;
+  --accent: #2c4caa; --accent-soft: #e6ebf8; --good: #1e7643; --warn: #9a6200; --bad: #b0261d;
+  /* One hue per part of the input, so the eye finds each without reading the labels: documents are
+     reference material (warm paper), the user is blue, the assistant is grey green, and the
+     question being labeled is a strong band of the accent. */
+  --doc-bg: #fbf6ea; --doc-edge: #d9c48f; --doc-ink: #3d3420; --doc-num: #8a6d1f;
+  --user-bg: #eaf1fd; --user-edge: #9db8ea; --user-ink: #1f3c78;
+  --asst-bg: #eef3ef; --asst-edge: #a9c2b0; --asst-ink: #2c4a35;
+  --ask-bg: #fff1c9; --ask-edge: #c99a12; --ask-ink: #3b2c00;
+  --font-read: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151c; --surface: #19202a; --ink: #e5e8ed; --muted: #98a2b1; --line: #29313c;
+    --accent: #93a9ff; --accent-soft: #232c45; --good: #5dc98b; --warn: #e2ab4c; --bad: #f2867b;
+    --doc-bg: #26221a; --doc-edge: #6b5a2e; --doc-ink: #e8dcc0; --doc-num: #d8b65a;
+    --user-bg: #1b2740; --user-edge: #3d5a92; --user-ink: #c7d7f7;
+    --asst-bg: #1c2822; --asst-edge: #3f5f4a; --asst-ink: #c4dccb;
+    --ask-bg: #3a3011; --ask-edge: #c99a12; --ask-ink: #fbe7a6;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151c; --surface: #19202a; --ink: #e5e8ed; --muted: #98a2b1; --line: #29313c;
+  --accent: #93a9ff; --accent-soft: #232c45; --good: #5dc98b; --warn: #e2ab4c; --bad: #f2867b;
+  --doc-bg: #26221a; --doc-edge: #6b5a2e; --doc-ink: #e8dcc0; --doc-num: #d8b65a;
+  --user-bg: #1b2740; --user-edge: #3d5a92; --user-ink: #c7d7f7;
+  --asst-bg: #1c2822; --asst-edge: #3f5f4a; --asst-ink: #c4dccb;
+  --ask-bg: #3a3011; --ask-edge: #c99a12; --ask-ink: #fbe7a6;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 15px; line-height: 1.5; }
+[hidden] { display: none !important; }
+.wrap { max-width: 860px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 48px; display: grid; gap: 20px; }
+.item, .guide, #input, .turns, .docs, .turn, .field { min-width: 0; }
+header { display: grid; gap: 6px; }
+h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 65ch; }
+.saved { font-size: 13px; color: var(--muted); }
+.saved.err { color: var(--bad); }
+.progress { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; font-size: 14px; }
+.progress b { font-variant-numeric: tabular-nums; font-weight: 600; }
+.bar { flex: 1 1 200px; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); width: 0; }
+.guide { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; display: grid; gap: 8px; }
+.guide h2 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.guide p { margin: 0; }
+.defs { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.defs li { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: baseline; }
+.defs b { font-family: var(--font-mono); font-size: 13px; font-weight: 500; }
+.item { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px 20px; display: grid; gap: 14px; }
+.item-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
+.item-head .pos { font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 500; }
+.annotate { display: grid; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.verdicts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.verdict { font: inherit; font-size: 14px; font-weight: 500; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; cursor: pointer; display: flex; align-items: center; gap: 10px; text-align: left; }
+.verdict:hover { border-color: var(--accent); }
+.verdict.on { border-width: 2px; padding: 9px 11px; border-color: var(--accent); background: var(--accent-soft); }
+.verdict.other.on { border-color: var(--warn); background: transparent; }
+kbd { font-family: var(--font-mono); font-size: 12px; min-width: 22px; text-align: center; padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; color: var(--muted); background: var(--bg); }
+.nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn { font: inherit; font-size: 13px; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 7px; padding: 5px 10px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.note { display: flex; gap: 8px; align-items: center; }
+.rule { display: flex; gap: 8px; align-items: center; }
+.rule input { flex: 1; min-width: 0; font: inherit; font-size: 14px; color: var(--ink); background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 7px; padding: 6px 10px; }
+.why { font-size: 13px; color: var(--muted); background: var(--bg); border-radius: 6px; padding: 6px 10px; }
+.note input { flex: 1; min-width: 0; font: inherit; font-size: 14px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 6px 10px; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+#input { display: grid; gap: 16px; }
+.docs { display: grid; gap: 8px; }
+.docs.none .label { color: var(--muted); font-style: italic; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 13px; }
+.doc { display: grid; grid-template-columns: auto 1fr; gap: 10px; font-size: 14px; line-height: 1.5; color: var(--doc-ink); background: var(--doc-bg); border: 1px solid var(--doc-edge); border-radius: 6px; padding: 8px 12px; max-height: 16em; overflow: auto; }
+.doc .n { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--doc-num); padding-top: 2px; }
+.doc .body { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+.doc .title { display: block; font-weight: 600; }
+.turns { display: grid; gap: 8px; }
+.turn { display: grid; gap: 3px; max-width: 92%; border-radius: 10px; padding: 8px 12px; border: 1px solid transparent; min-width: 0; }
+.turn .who { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.turn p { margin: 0; font-family: var(--font-read); font-size: 16px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.turn.user { justify-self: end; background: var(--user-bg); border-color: var(--user-edge); color: var(--user-ink); }
+.turn.assistant { justify-self: start; background: var(--asst-bg); border-color: var(--asst-edge); color: var(--asst-ink); }
+.turn.last { justify-self: stretch; max-width: none; background: var(--ask-bg); border: 2px solid var(--ask-edge); color: var(--ask-ink); padding: 10px 14px; }
+.turn.last p { font-size: 18px; font-weight: 600; }
+@media (max-width: 520px) { .turn { max-width: 100%; } }
+.field { display: grid; gap: 2px; }
+.field p { margin: 0; font-family: var(--font-read); font-size: 17px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+details.export { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details.export summary { cursor: pointer; font-weight: 600; }
+.export-body { display: grid; gap: 12px; padding-top: 12px; }
+.export-body p { margin: 0; color: var(--muted); font-size: 14px; max-width: 65ch; }
+textarea { width: 100%; min-height: 90px; font-family: var(--font-mono); font-size: 12px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 8px; resize: vertical; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.msg { font-size: 13px; color: var(--muted); }
+.keys { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.verdicts.listed { display: grid; gap: 8px; }
+.label-filter { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.label-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 260px; overflow-y: auto; }
+.keys span { display: inline-flex; gap: 6px; align-items: center; }
+@media (prefers-reduced-motion: no-preference) { .bar > i { transition: width .2s ease; } }
+</style>
+<div class="wrap">
+  <header>
+    <h1 id="title"></h1>
+    <p class="lede" id="lede"></p>
+    <div class="saved" id="saved">Answers save in this browser as you go.</div>
+  </header>
+
+  <section class="guide" aria-label="What to do">
+    <h2>What to do</h2>
+    <p id="ask"></p>
+    <h2>The task being annotated</h2>
+    <p id="instruction"></p>
+    <h2 id="defs-title">Options</h2>
+    <ul class="defs" id="defs"></ul>
+  </section>
+
+  <div class="progress"><span><b id="done">0</b> of <b id="total">0</b> answered</span><div class="bar"><i id="bar"></i></div></div>
+
+  <section class="item" aria-live="polite">
+    <div class="item-head"><span class="pos" id="pos"></span><span id="rowid"></span></div>
+    <div class="annotate">
+      <div class="why" id="why" hidden></div>
+      <div class="verdicts" id="verdicts"></div>
+      <div class="rule" id="rule-box" hidden><kbd>R</kbd><input id="rule" type="text" placeholder="One sentence rule that settles rows like this one (optional)" aria-label="Rule"></div>
+      <div class="note"><kbd>N</kbd><input id="note" type="text" placeholder="Optional note for this row" aria-label="Note"></div>
+      <div class="nav">
+        <button class="btn" id="prev" type="button"><kbd>←</kbd>Back</button>
+        <button class="btn" id="next" type="button"><kbd>→</kbd>Skip</button>
+        <button class="btn" id="unl" type="button"><kbd>U</kbd>Next unanswered</button>
+        <button class="btn" id="clear-row" type="button">Clear this answer</button>
+      </div>
+    </div>
+    <div id="input"></div>
+  </section>
+
+  <div class="keys" id="keys"></div>
+
+  <details class="export">
+    <summary>Send answers to Claude</summary>
+    <div class="export-body">
+      <p>Answers live only in this browser. When you finish, or before switching devices, copy them and paste them into the chat.</p>
+      <div class="row-actions"><button class="btn primary" id="copy" type="button">Copy answers</button><span class="msg" id="copy-msg"></span></div>
+      <textarea id="export-text" readonly aria-label="Exported answers"></textarea>
+      <p>To continue on another device, paste answers you copied earlier here. They merge over what this browser has.</p>
+      <textarea id="import-text" aria-label="Answers to import" placeholder="Paste copied answers"></textarea>
+      <div class="row-actions">
+        <button class="btn" id="import" type="button">Load pasted answers</button>
+        <button class="btn" id="clear-all" type="button">Clear all answers</button>
+        <span class="msg" id="import-msg"></span>
+      </div>
+    </div>
+  </details>
+</div>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const DATA = JSON.parse(document.getElementById("data").textContent);
+const ROWS = DATA.rows;
+// DATA.options: { name, key, def, other? } for every answer a row can take, in key order. A label set
+// too large for one key each has no keys; its answers are chosen from a filterable list instead.
+const OPTIONS = DATA.options;
+const KEYED = OPTIONS.every(o => o.key);
+const FIELD = DATA.task === "review" ? "verdict" : "label";
+const BY_KEY = Object.fromEntries(OPTIONS.filter(o => o.key).map(o => [o.key, o]));
+const keyText = o => o.key ? o.key.toUpperCase() + " " : "";
+const STORE = "prompt2adapter:" + DATA.run + ":" + DATA.task + ":" + DATA.batch;
+let state = { answers: {}, pos: 0 };
+
+function setSaved(text, err) { const el = document.getElementById("saved"); el.textContent = text; el.classList.toggle("err", !!err); }
+function load() {
+  try { const raw = localStorage.getItem(STORE); if (raw) { const s = JSON.parse(raw); state.answers = s.answers || {}; state.pos = s.pos || 0; } }
+  catch (e) { setSaved("This browser blocks storage: answers will be lost on reload. Copy them out often.", true); }
+}
+function save() {
+  try { localStorage.setItem(STORE, JSON.stringify(state)); setSaved(`Saved in this browser · ${answered()} of ${ROWS.length} answered`); }
+  catch (e) { setSaved("Could not save in this browser. Copy your answers out before closing.", true); }
+}
+const answered = () => ROWS.filter(r => state.answers[r.id] && state.answers[r.id][FIELD]).length;
+const pos = () => Math.max(0, Math.min(ROWS.length - 1, state.pos));
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+
+function renderStatic() {
+  document.getElementById("title").textContent = DATA.title;
+  document.getElementById("lede").textContent = DATA.lede;
+  document.getElementById("ask").textContent = DATA.ask;
+  document.getElementById("instruction").textContent = DATA.instruction;
+  document.getElementById("defs-title").textContent = DATA.task === "review" ? "Keep or reject" : "Labels";
+  document.getElementById("rule-box").hidden = DATA.task !== "definition";
+  const defs = document.getElementById("defs");
+  OPTIONS.forEach(o => { const li = el("li"); li.append(el("b", "", `${keyText(o)}${o.name.replaceAll("_", " ")}`), el("span", "", o.def)); defs.append(li); });
+  const v = document.getElementById("verdicts");
+  if (!KEYED) {
+    // A filter box and a list: type part of a label's name or definition, then pick it.
+    const filter = el("input", "label-filter"); filter.type = "search"; filter.id = "label-filter";
+    filter.placeholder = `Filter ${OPTIONS.length} labels by name or meaning`;
+    const list = el("div", "label-list"); list.id = "label-list";
+    OPTIONS.forEach(o => {
+      const b = el("button", "verdict" + (o.other ? " other" : "")); b.type = "button"; b.dataset.name = o.name;
+      b.dataset.search = (o.name.replaceAll("_", " ") + " " + o.def).toLowerCase();
+      b.title = o.def; b.append(el("span", "", o.name.replaceAll("_", " ")));
+      b.onclick = () => { choose(o.name); filter.value = ""; applyFilter(); };
+      list.append(b);
+    });
+    const applyFilter = () => { const q = filter.value.toLowerCase().trim();
+      list.querySelectorAll(".verdict").forEach(b => { b.hidden = !!q && !b.dataset.search.includes(q); }); };
+    filter.addEventListener("input", applyFilter);
+    filter.addEventListener("keydown", ev => {
+      if (ev.key === "Escape") { ev.preventDefault(); filter.blur(); }
+      if (ev.key === "Enter") { const first = [...list.querySelectorAll(".verdict")].find(b => !b.hidden); if (first) { ev.preventDefault(); first.click(); } }
+    });
+    v.classList.add("listed"); v.append(filter, list);
+  } else OPTIONS.forEach(o => {
+    const b = el("button", "verdict" + (o.other ? " other" : "")); b.type = "button"; b.dataset.name = o.name;
+    b.append(el("kbd", "", o.key.toUpperCase()), el("span", "", o.name.replaceAll("_", " ")));
+    b.onclick = () => choose(o.name); v.append(b);
+  });
+  const keys = document.getElementById("keys");
+  const span = (...parts) => { const s = el("span"); parts.forEach(p => s.append(typeof p === "string" ? document.createTextNode(p) : p)); return s; };
+  keys.append(KEYED ? span(...OPTIONS.map(o => el("kbd", "", o.key.toUpperCase())), "answer") : span(el("kbd", "", "/"), "filter labels, Enter picks the first"),
+              span(el("kbd", "", "←"), el("kbd", "", "→"), "move"),
+              ...(DATA.task === "definition" ? [span(el("kbd", "", "R"), "rule")] : []),
+              span(el("kbd", "", "Esc"), "leave a text box"));
+}
+function renderInput(row) {
+  const box = document.getElementById("input"); box.innerHTML = "";
+  if (DATA.render === "conversation") {
+    // Documents first, so the candidates a question could be about are in mind before the question.
+    const docs = (row.messages.find(m => m.role === "documents") || { content: [] }).content || [];
+    const d = el("div", "docs" + (docs.length ? "" : " none"));
+    d.append(el("span", "label", docs.length ? `Retrieved documents (${docs.length})` : "No retrieved documents"));
+    docs.forEach((t, i) => {
+      // A passage that opens with a short first line (a title, as most do) shows that line in bold.
+      const nl = t.indexOf("\n"), body = el("div", "body");
+      if (nl > 0 && nl < 120) { body.append(el("span", "title", t.slice(0, nl)), document.createTextNode(t.slice(nl + 1))); }
+      else { body.textContent = t; }
+      const doc = el("div", "doc"); doc.append(el("span", "n", `[${i + 1}]`), body); d.append(doc);
+    });
+    const turns = el("div", "turns"); turns.append(el("span", "label", "Conversation"));
+    const ts = row.messages.filter(m => m.role !== "documents");
+    ts.forEach((m, i) => {
+      const last = i === ts.length - 1;
+      const t = el("div", `turn ${m.role}` + (last ? " last" : ""));
+      t.append(el("span", "who", last ? (DATA.task === "review" ? "Last question" : "Question to label") : m.role), el("p", "", m.content));
+      turns.append(t);
+    });
+    box.append(d, turns);
+  } else {
+    DATA.fields.forEach(f => { const x = el("div", "field"); x.append(el("span", "label", f.replace("_", " ")), el("p", "", row[f])); box.append(x); });
+  }
+}
+function render() {
+  const p = pos(), row = ROWS[p], cur = state.answers[row.id] || {};
+  document.getElementById("pos").textContent = `Row ${p + 1} of ${ROWS.length}`;
+  document.getElementById("rowid").textContent = row.id;
+  const why = document.getElementById("why");
+  why.hidden = !row.why; why.textContent = row.why || "";
+  document.querySelectorAll(".verdict").forEach(b => b.classList.toggle("on", b.dataset.name === cur[FIELD]));
+  document.getElementById("note").value = cur.note || "";
+  document.getElementById("rule").value = cur.rule || "";
+  renderInput(row);
+  const n = answered();
+  document.getElementById("done").textContent = n; document.getElementById("total").textContent = ROWS.length;
+  document.getElementById("bar").style.width = (100 * n / ROWS.length) + "%";
+  renderExport();
+}
+function renderExport() {
+  const out = {};
+  ROWS.forEach(r => { const a = state.answers[r.id]; if (a && (a[FIELD] || a.note || a.rule)) out[r.id] = a; });
+  document.getElementById("export-text").value = JSON.stringify({ prompt2adapter_task: DATA.task, run: DATA.run, batch: DATA.batch, answers: out });
+}
+function choose(name) { const r = ROWS[pos()]; state.answers[r.id] = { ...(state.answers[r.id] || {}), [FIELD]: name }; move(1); }
+function move(d) { state.pos = Math.max(0, Math.min(ROWS.length - 1, pos() + d)); save(); render(); }
+function nextUnanswered() {
+  for (let d = 1; d <= ROWS.length; d++) { const p = (pos() + d) % ROWS.length; const a = state.answers[ROWS[p].id]; if (!a || !a[FIELD]) { state.pos = p; save(); render(); return; } }
+}
+function bindText(id, key) {
+  const e = document.getElementById(id);
+  e.addEventListener("input", () => { const r = ROWS[pos()]; const a = { ...(state.answers[r.id] || {}), [key]: e.value }; if (!e.value) delete a[key]; state.answers[r.id] = a; save(); renderExport(); });
+  e.addEventListener("keydown", ev => { if (ev.key === "Escape" || ev.key === "Enter") { ev.preventDefault(); e.blur(); } });
+  return e;
+}
+document.getElementById("prev").onclick = () => move(-1);
+document.getElementById("next").onclick = () => move(1);
+document.getElementById("unl").onclick = nextUnanswered;
+document.getElementById("clear-row").onclick = () => { delete state.answers[ROWS[pos()].id]; save(); render(); };
+const noteEl = bindText("note", "note"), ruleEl = bindText("rule", "rule");
+document.addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const tag = (e.target.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "textarea") return;
+  if (tag === "button" && e.key === "Enter") return;
+  const k = e.key.toLowerCase();
+  if (BY_KEY[k]) { e.preventDefault(); choose(BY_KEY[k].name); return; }
+  const acts = { n: () => noteEl.focus(), arrowleft: () => move(-1), k: () => move(-1), arrowright: () => move(1), l: () => move(1), u: nextUnanswered };
+  if (DATA.task === "definition") acts.r = () => ruleEl.focus();
+  if (!KEYED) acts["/"] = () => document.getElementById("label-filter").focus();
+  if (acts[k]) { e.preventDefault(); acts[k](); }
+});
+document.getElementById("copy").onclick = () => {
+  const ta = document.getElementById("export-text"), msg = document.getElementById("copy-msg");
+  const done = () => { msg.textContent = `Copied ${answered()} answers. Paste them into the chat.`; };
+  const fallback = () => { ta.focus(); ta.select(); msg.textContent = "Selected. Press Cmd+C or Ctrl+C to copy."; };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(done, fallback); else fallback();
+};
+document.getElementById("import").onclick = () => {
+  const msg = document.getElementById("import-msg");
+  try {
+    const d = JSON.parse(document.getElementById("import-text").value);
+    if (d.prompt2adapter_task !== DATA.task) throw new Error("other task");
+    const ids = new Set(ROWS.map(r => r.id)), names = new Set(OPTIONS.map(o => o.name)); let n = 0;
+    Object.entries(d.answers || {}).forEach(([id, a]) => { if (!ids.has(id)) return; if (a[FIELD] && !names.has(a[FIELD])) return; state.answers[id] = a; n++; });
+    save(); render(); msg.textContent = `Loaded ${n} answers.`;
+  } catch (e) { msg.textContent = "That text is not a copied answer set for this page. Copy it again with Copy answers."; }
+};
+let clearArmed = false;
+document.getElementById("clear-all").onclick = () => {
+  const btn = document.getElementById("clear-all"), msg = document.getElementById("import-msg");
+  if (!clearArmed) { clearArmed = true; btn.textContent = "Click again to clear every answer"; setTimeout(() => { clearArmed = false; btn.textContent = "Clear all answers"; }, 4000); return; }
+  clearArmed = false; state = { answers: {}, pos: 0 }; save(); render(); btn.textContent = "Clear all answers"; msg.textContent = "Cleared.";
+};
+renderStatic(); load(); render();
+setSaved(answered() ? `Saved in this browser · ${answered()} of ${ROWS.length} answered` : "Answers save in this browser as you go.");
+</script>

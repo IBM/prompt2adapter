@@ -1,0 +1,34 @@
+name: answerability
+output_type: classification
+description: >-
+  In a conversation with a retrieval-augmented assistant, decide whether the documents the assistant
+  retrieved contain what is needed to answer the user's last question, so the assistant can answer
+  it, or whether it should say it cannot.
+input:
+  fields: [messages]
+  render: conversation
+labels:
+  # The definitions follow the Granite answerability instruction. MTRAG's PARTIAL, UNDERSPECIFIED and
+  # CONVERSATIONAL rows are not in this binary task (docs/data/mtrag_answerability.md).
+  - name: answerable
+    definition: >-
+      The documents contain the facts needed to answer the question, even if you must combine
+      multiple facts from the documents or reason over them (for example, reading a table or
+      timeline) to reach the answer.
+    key: a
+  - name: unanswerable
+    definition: >-
+      No documents are provided, the documents do not contain the information needed to answer the
+      question, they are only about a related but different topic, or answering would require
+      outside knowledge not present in the documents.
+    key: x
+instruction: >-
+  Decide whether the most recent user question can be answered using only the information in the
+  documents provided. Base your decision only on the documents and the conversation so far. Do not
+  use any knowledge you have that is not stated in the documents.
+adapter_output: label
+# Its F1 is reported as a headline beside accuracy and weighted F1 (docs/design.md).
+headline_label: unanswerable
+parameters:
+  temperature: 0.0
+  max_completion_tokens: 8

@@ -1,0 +1,75 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "prompt2adapter"
+version = "1.0.0"
+description = "From a task description and a few labeled examples to trained LoRA and aLoRA adapters, measured against prompting the same model."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.12"
+authors = [{ name = "Khoi-Nguyen Tran" }]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+# The demo server, generation, annotation and scoring. The training and CUDA inference stack is
+# in the cuda extra; Apple silicon uses the mlx extra instead.
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "httpx",
+    "pydantic",
+    "pyyaml",
+    "numpy",
+    "scipy",
+    "scikit-learn",
+    "huggingface_hub",
+]
+
+[project.optional-dependencies]
+# One NVIDIA GPU or a SLURM cluster: vLLM serves the models; transformers, peft and trl train and
+# score the adapters. transformers 5.9 or later tokenizes Granite 4 correctly
+# (https://github.com/huggingface/transformers/issues/45812); trl 1.8 or later emits labels rather
+# than a completion mask, which the Parquet writer reads.
+cuda = [
+    "vllm==0.32.0",
+    "transformers[torch]>=5.9,<6",
+    "peft>=0.20,<0.21",
+    "trl>=1.12,<2",
+    "datasets",
+    "pyarrow",
+]
+# Apple silicon: every model at 4 bits through MLX, and LoRA training with mlx-lm.
+mlx = [
+    "mlx>=0.26.3",
+    "mlx-lm>=0.26.4",
+]
+
+[project.urls]
+Repository = "https://github.ibm.com/kndtran/prompt2adapter-external"
+
+[project.scripts]
+p2a-serve = "prompt2adapter.serve.app:main"
+p2a-splits = "prompt2adapter.pipeline.splits:main"
+p2a-export = "prompt2adapter.pipeline.export:main"
+p2a-transform = "prompt2adapter.stages.transform:main"
+p2a-train = "prompt2adapter.stages.train:main"
+p2a-mlx-train = "prompt2adapter.pipeline.mlx_train:main"
+p2a-predict = "prompt2adapter.pipeline.predict:main"
+p2a-report = "prompt2adapter.pipeline.report:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"prompt2adapter.stages.annotation" = ["templates/*.html"]
+"prompt2adapter.serve" = ["static/*"]
+
+[tool.ruff]
+line-length = 120

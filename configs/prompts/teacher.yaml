@@ -1,0 +1,114 @@
+# The prompts the teacher models receive, and what each writing request varies.
+#
+# Read by prompt2adapter.pipeline.teachers; docs/teacher_prompts.md shows each one rendered for the
+# answerability task (scripts/render_teacher_prompts.py --run runs/<task>/<run>). Placeholders in {braces} are filled per request; everything else is
+# sent verbatim. The same contract text (task description, label definitions, instruction) reaches
+# the writer, the labeler, the prompted baseline and the annotator, so they all read one task.
+#
+# Changing any text here changes what a run generates: bump `version`, which every generated row
+# and every label records, so rows from different prompts can be told apart and removed.
+#
+# Version history:
+#   1  23 Oct 2026. Seeds shown whole; documents left to the writer ("may be empty").
+#   2  24 Oct 2026. Seeds capped at seed_max_documents documents of seed_max_document_chars each,
+#      since one 31-document seed made a 26,610 character prompt; a per-request documents
+#      instruction, since with version 1 Gemma 4 31B wrote no documents in any of 694 rows,
+#      against 51% of test rows with documents.
+#   3  24 Oct 2026. Generation in small rounds steered by a person: {guidance}, the person's
+#      notes and corrections so far, and seeds that include rows the person labeled; a cap on the
+#      question's length, since generated questions ran to 20 words on average against 11 in
+#      test and 13 of 100 over 40 words against none.
+
+version: "3"
+
+# Labeling, and the input of the prompted baseline and the adapters: one user
+# message. {instruction}, {label_definitions} and {label_names} come from the task contract;
+# {input} is the row rendered as below.
+label: |-
+  {instruction}
+
+  {label_definitions}
+
+  Answer with exactly one word: {label_names}.
+
+  {input}
+
+# Writing a new input: one user message per request.
+generate: |-
+  You are writing training data for this task.
+
+  Task: {description}
+
+  Labels:
+  {label_definitions}
+
+  {examples}
+
+  {guidance}Write one new, realistic input whose correct label is {target}. Make it {difficulty}, in a {style} style, and about a different subject from the examples. Keep the user's last question short, a single question of at most {max_question_words} words. {documents}Return only JSON with this shape: {shape}
+
+# {guidance}: the person's guidance for this task so far, from the run's guidance.yaml, as a block
+# ahead of the request; empty before the person has said anything. Its items are listed in order.
+guidance: |-
+  Guidance from the person reviewing this data, which takes precedence over the examples:
+  {items}
+
+max_question_words: 25
+
+# One seed example inside {examples}, repeated per seed and joined by a blank line.
+example: |-
+  Example {n} (label: {label}):
+  {input}
+
+# {shape}, by the contract's input.render.
+shape:
+  conversation: >-
+    {"messages": [{"role": "user", "content": "..."}, {"role": "assistant", "content": "..."}, ...,
+    {"role": "user", "content": "the last question"}, {"role": "documents", "content": ["passage", ...]}]}.
+    The conversation may have one or more turns and ends with the user's question; the documents
+    are what a retriever returned for that question.
+  # For a contract rendered as named fields, {fields} is "field": "..." for each input field.
+  fields: '{{{fields}}}.'
+
+# What varies per request, so generated rows do not all look alike. Each request draws one of each
+# at random (seeded), and the target label alternates so requests are balanced across labels.
+styles:
+  - casual
+  - terse
+  - formal
+  - rambling
+  - non-native English
+difficulties:
+  - easy to label
+  - hard to label, close to the other label's boundary
+
+# {documents}, for a conversation contract: one of these per request, with these weights. The mix
+# matches the first task's test set, where about half the rows have retrieved documents.
+documents:
+  - weight: 0.5
+    text: 'Include 2 to 4 retrieved passages in the documents, written like encyclopedia or help-page text, some of which the question could be about. '
+  - weight: 0.5
+    text: 'Leave the documents empty: this conversation had no retrieval. '
+
+# How seeds are shown inside {examples}.
+seeds_per_request: 4
+seed_max_documents: 4
+seed_max_document_chars: 600
+
+# How rows are rendered as {input}, for a conversation contract.
+render:
+  documents_header: 'Documents:'
+  no_documents: '(none)'
+  document: '[{n}] {text}'
+  conversation_header: 'Conversation:'
+  turn: '{role}: {content}'
+
+# Sampling. Writing samples with each model's own recommended settings (its generation_config.json,
+# which vLLM applies to any request that leaves them out: temperature 1.0 and top p 0.95 for all three
+# teachers, top k 20 for Qwen3.8 27B and 64 for Gemma 4 31B), so no temperature, top p or top k is set
+# here. Labeling is
+# greedy and constrained to the labels unless the teacher thinks, in which case the label is parsed from
+# the end of its reply: a label is a measurement, so it is the same every time an input is labeled.
+sampling:
+  generate: {max_tokens: 2048, extra_tokens_when_thinking: 4096}
+  label: {temperature: 0.0, max_tokens_when_thinking: 4096}
+  self_agreement: {temperature: 1.0, samples: 5}

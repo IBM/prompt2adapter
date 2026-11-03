@@ -1,0 +1,1852 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>prompt2adapter</title>
+<style>
+  :root { --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6b66; --line: #deded8;
+          --accent: #2f5d8a; --ok: #2e7d4f; --warn: #a86b00; --bad: #b3261e;
+          /* Roles, as on the annotation pages: the user blue, the answer green, the thinking grey violet. */
+          --user-bg: #eaf1fd; --user-edge: #9db8ea; --user-ink: #1f3c78;
+          --asst-bg: #eef3ef; --asst-edge: #a9c2b0; --asst-ink: #2c4a35;
+          --user-label-bg: #2f5aa8; --user-label-ink: #ffffff; --asst-label-bg: #3c7a52; --asst-label-ink: #ffffff;
+          --think-bg: #f3f1f8; --think-edge: #c9c1dd; --think-ink: #4f4866;
+          --doc-bg: #fbf6ea; --doc-edge: #d9c48f; --doc-ink: #3d3420; --doc-num: #8a6d1f; --ask-edge: #c99a12;
+          /* The seed box: the seeds kept (teal), and the area where seeds are added (violet). */
+          --seeds-bg: #eef6f5; --seeds-edge: #9cc7c1; --seeds-head: #1f5e57;
+          --add-bg: #f4f1fa; --add-edge: #c3b6e0; --add-head: #4b3a7a;
+          /* The test set (amber), apart from the seeds: it is scored on, never trained on. */
+          --test-bg: #fbf3e6; --test-edge: #dfbf86; --test-head: #7a4f0e;
+          --mono: ui-monospace, "SFMono-Regular", Menlo, monospace; }
+  /* Dark: the system's choice unless the header's toggle chose light or dark (data-theme on <html>). */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg: #161615; --panel: #1f1f1d; --ink: #ecece8; --muted: #9a9a93; --line: #34342f;
+            --accent: #7aa7d6; --ok: #6cc08b; --warn: #e0a640; --bad: #f08a80;
+            --user-bg: #1b2740; --user-edge: #3d5a92; --user-ink: #c7d7f7;
+            --asst-bg: #1c2822; --asst-edge: #3f5f4a; --asst-ink: #c4dccb;
+            --user-label-bg: #7d9ee0; --user-label-ink: #101827; --asst-label-bg: #79b98e; --asst-label-ink: #0f1a13;
+            --think-bg: #23212b; --think-edge: #4a4560; --think-ink: #c3bdd8;
+            --doc-bg: #26221a; --doc-edge: #6b5a2e; --doc-ink: #e8dcc0; --doc-num: #d8b65a; --ask-edge: #c99a12;
+            --seeds-bg: #172624; --seeds-edge: #2f5a54; --seeds-head: #8fd0c6;
+            --add-bg: #1f1b2a; --add-edge: #4b4170; --add-head: #c2b3ee;
+            --test-bg: #29200f; --test-edge: #6e5426; --test-head: #f0c47a; }
+  }
+  :root[data-theme="dark"] { --bg: #161615; --panel: #1f1f1d; --ink: #ecece8; --muted: #9a9a93; --line: #34342f;
+            --accent: #7aa7d6; --ok: #6cc08b; --warn: #e0a640; --bad: #f08a80;
+            --user-bg: #1b2740; --user-edge: #3d5a92; --user-ink: #c7d7f7;
+            --asst-bg: #1c2822; --asst-edge: #3f5f4a; --asst-ink: #c4dccb;
+            --user-label-bg: #7d9ee0; --user-label-ink: #101827; --asst-label-bg: #79b98e; --asst-label-ink: #0f1a13;
+            --think-bg: #23212b; --think-edge: #4a4560; --think-ink: #c3bdd8;
+            --doc-bg: #26221a; --doc-edge: #6b5a2e; --doc-ink: #e8dcc0; --doc-num: #d8b65a; --ask-edge: #c99a12;
+            --seeds-bg: #172624; --seeds-edge: #2f5a54; --seeds-head: #8fd0c6;
+            --add-bg: #1f1b2a; --add-edge: #4b4170; --add-head: #c2b3ee;
+            --test-bg: #29200f; --test-edge: #6e5426; --test-head: #f0c47a; }
+  :root { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; } }
+  /* Every text box takes the page's colors, in either theme. */
+  textarea, input[type=text], input[type=number], select { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; }
+  #theme { font: inherit; font-size: 13px; padding: 4px 8px; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 24px; border-bottom: 1px solid var(--line);
+           background: var(--panel); }
+  header h1 { font-size: 17px; margin: 0; font-weight: 600; }
+  .backend { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 14px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+  .dot.ready { background: var(--ok); } .dot.pending, .dot.starting { background: var(--warn); }
+  .dot.failed { background: var(--bad); }
+  header select { font: inherit; font-size: 14px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px;
+                  background: var(--panel); color: var(--ink); max-width: 260px; }
+  button { font: inherit; padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px;
+           background: var(--panel); color: var(--ink); cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  main { display: grid; grid-template-columns: 240px 1fr; min-height: calc(100vh - 56px); }
+  nav { border-right: 1px solid var(--line); padding: 16px 0; }
+  nav a { display: block; padding: 8px 24px; color: var(--ink); text-decoration: none; }
+  nav a.active { background: var(--panel); border-left: 3px solid var(--accent); padding-left: 21px; font-weight: 600; }
+  nav .n { color: var(--muted); margin-right: 8px; }
+  section { padding: 24px 32px; max-width: 900px; }
+  .placeholder { border: 1px dashed var(--line); border-radius: 8px; padding: 32px; color: var(--muted);
+                 background: var(--panel); }
+  .chat textarea { width: 100%; min-height: 80px; font: inherit; padding: 10px; border: 1px solid var(--line);
+                   border-radius: 6px; background: var(--panel); color: var(--ink); resize: vertical; }
+  .chat .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin: 10px 0 18px; font-size: 14px; }
+  .chat .controls label { display: flex; align-items: center; gap: 6px; }
+  .chat .controls select { font: inherit; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px;
+                           background: var(--panel); color: var(--ink); }
+  .log { display: grid; gap: 12px; }
+  .turn { max-width: 85%; padding: 10px 14px; border: 1px solid; border-radius: 10px; overflow-wrap: anywhere; }
+  .turn > div, .turn .answer, .turn .body { white-space: pre-wrap; }
+  .turn.user { justify-self: end; background: var(--user-bg); border-color: var(--user-edge); color: var(--user-ink); }
+  .turn.assistant { justify-self: start; background: var(--asst-bg); border-color: var(--asst-edge); color: var(--asst-ink);
+                    min-width: 40%; }
+  .turn .who { display: table; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+               padding: 1px 8px; border-radius: 999px; margin-bottom: 6px; white-space: normal; }
+  .turn.user .who { background: var(--user-label-bg); color: var(--user-label-ink); }
+  .turn.assistant .who { background: var(--asst-label-bg); color: var(--asst-label-ink); }
+  details.thinking { margin: 2px 0 8px; background: var(--think-bg); border: 1px solid var(--think-edge);
+                     border-radius: 8px; color: var(--think-ink); }
+  details.thinking summary { cursor: pointer; padding: 6px 10px; font-size: 13px; list-style: none; white-space: normal; }
+  details.thinking summary::-webkit-details-marker { display: none; }
+  details.thinking summary::before { content: "▸ "; }
+  details.thinking[open] summary::before { content: "▾ "; }
+  details.thinking .body { padding: 0 12px 10px; font: 13px/1.5 var(--mono); max-height: 360px; overflow: auto; }
+  .answer:empty::before { content: "…"; opacity: .6; }
+  .meta { font-size: 12px; opacity: .7; margin-top: 6px; white-space: normal; }
+  .error { color: var(--bad); }
+  /* Describe the task */
+  .flows { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 22px; }
+  .flow-card { text-align: left; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px;
+               background: var(--panel); min-width: 200px; max-width: 280px; }
+  .flow-card.chosen { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+  .flow-card b { display: block; } .flow-card span { font-size: 13px; color: var(--muted); }
+  .flow-card .tag, .teacher .tag { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); }
+  .form { display: grid; gap: 14px; }
+  .form label.field { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+  .form select { font: inherit; font-weight: 400; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px;
+                 background: var(--panel); color: var(--ink); justify-self: start; }
+  .form textarea, .form input[type=text] { font: 14px/1.5 inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--line);
+               border-radius: 6px; background: var(--panel); color: var(--ink); width: 100%; resize: vertical; }
+  .labels { display: grid; gap: 10px; }
+  .label-row { display: grid; grid-template-columns: 160px 1fr 52px 32px; gap: 8px; align-items: start; }
+  .label-row input.key { text-align: center; }
+  .help { font-size: 12px; color: var(--muted); font-weight: 400; }
+  .examples { display: grid; gap: 14px; }
+  .example { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--panel); }
+  .example .head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; font-size: 13px; }
+  .example .head .actions { margin-left: auto; display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+  .example.added { box-shadow: 0 0 0 2px var(--ok); transition: box-shadow 1.5s; }
+  .example select { font: inherit; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+  .badge { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 1px 8px;
+           border-radius: 999px; background: var(--accent); color: #fff; }
+  .docs { display: grid; gap: 6px; margin-bottom: 8px; }
+  .doc { background: var(--doc-bg); border: 1px solid var(--doc-edge); color: var(--doc-ink); border-radius: 8px;
+         padding: 6px 10px; font-size: 13px; }
+  .doc summary { cursor: pointer; }
+  .doc[open] .preview { display: none; }
+  .doc .full { white-space: pre-wrap; margin-top: 4px; }
+  textarea { overflow-y: auto; min-height: 6.5em; }
+  .label-row textarea { min-height: 4.8em; }
+  .w-suggest { font-size: 12px; padding: 2px 8px; white-space: nowrap; flex: none; }
+  /* The suggestion button sits under its field, left aligned, with the proposal under it. */
+  .w-under { margin-top: 4px; display: flex; gap: 8px; align-items: center; }
+  .w-box { border-left: 3px solid var(--accent); padding: 6px 10px; margin-top: 6px; background: var(--panel); font-size: 13px; }
+  .w-box .w-text { white-space: pre-wrap; margin: 4px 0; }
+  .w-box .actions-row { gap: 6px; }
+  .w-drafted { font-size: 12px; color: var(--muted); }
+  .docs-toggle { justify-self: start; font-size: 12px; padding: 2px 10px; } .doc .n { font-weight: 700; color: var(--doc-num); margin-right: 6px; }
+  .example .log .turn { max-width: 92%; font-size: 14px; }
+  .example .turn.question { box-shadow: 0 0 0 2px var(--ask-edge); }
+  .fields { display: grid; gap: 8px; }
+  .field-block { border: 1px solid var(--user-edge); background: var(--user-bg); color: var(--user-ink); border-radius: 10px;
+                 padding: 8px 12px; }
+  .field-block > div { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .field-block .who { display: table; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+                      padding: 1px 8px; border-radius: 999px; margin-bottom: 6px; background: var(--user-label-bg); color: var(--user-label-ink); }
+  .problems { color: var(--bad); font-size: 13px; }
+  /* The student takes the width its name needs; the run, with its list and two buttons, the rest. */
+  .loop-top { display: grid; grid-template-columns: minmax(160px, 220px) 1fr; gap: 16px; margin-bottom: 14px; }
+  .loop-top .run-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .loop-top .run-row select { flex: 1 1 160px; min-width: 0; }
+  .loop-top .run-row button { white-space: nowrap; }
+  .loop-top select { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
+  .loop-top label.field { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+  #g-teachers, #g-body > .panel { margin-bottom: 12px; }
+  .teachers { display: grid; gap: 4px; }
+  .teacher { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+  .tbl { border-collapse: collapse; font-size: 13px; width: 100%; }
+  .tbl th, .tbl td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+  .tbl th { color: var(--muted); font-weight: 600; }
+  .actions-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 6px; }
+  .bar > div { height: 100%; background: var(--accent); transition: width .5s; }
+  .guidance { margin: 0; padding-left: 20px; font-size: 14px; }
+  .proposed { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+  .proposed span { flex: 1; }
+  .b-choices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .b-opt { font-size: 13px; } .b-opt.other { opacity: .8; }
+  .b-opt.chosen { background: var(--accent); color: #fff; border-color: var(--accent); opacity: 1; }
+  .sources { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; font-size: 13px; }
+  .src { padding: 2px 8px; border: 1px solid; border-radius: 6px; }
+  .src b { font-weight: 700; }
+  .src-seed { background: var(--doc-bg); border-color: var(--doc-edge); color: var(--doc-ink); }
+  .src-person { background: var(--asst-bg); border-color: var(--asst-edge); color: var(--asst-ink); }
+  .src-trust { background: var(--user-bg); border-color: var(--user-edge); color: var(--user-ink); }
+  .src-problematic { background: var(--think-bg); border-color: var(--think-edge); color: var(--think-ink); }
+  .src-certify { background: var(--panel); border-color: var(--ok); color: var(--ok); }
+  .src-other { background: var(--panel); border-color: var(--line); color: var(--muted); }
+  .side { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; align-items: start; }
+  .side .turn { max-width: 100%; }
+  .pager { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; font-size: 13px; }
+  .seed-list { background: var(--seeds-bg); border: 1px solid var(--seeds-edge); border-radius: 10px; padding: 10px 12px; display: grid; gap: 10px; }
+  .seed-list > .section-head { color: var(--seeds-head); }
+  .student-box { font-size: 16px; padding: 6px 10px; border: 1px solid var(--accent); border-radius: 8px; background: var(--user-bg); color: var(--ink); }
+  .seed-more > summary { font-size: 13px; color: var(--seeds-head); font-weight: 600; cursor: pointer; }
+  .seed-lines { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin-top: 6px; max-height: 220px; overflow-y: auto; }
+  /* Every seed's card, in a box of fixed height that scrolls, so many seeds do not lengthen the page. */
+  .seed-scroll { max-height: 560px; overflow-y: auto; padding-right: 4px; scrollbar-gutter: stable; }
+  .seed-waiting-head { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
+  .seed-line { display: flex; gap: 8px; align-items: center; text-align: left; font-size: 13px; padding: 4px 8px;
+               border: 1px solid transparent; border-radius: 6px; background: var(--panel); color: var(--ink); }
+  .seed-line { min-width: 0; }
+  .seed-line .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+  .seed-line:hover { border-color: var(--seeds-edge); }
+  .seed-line.chosen { border-color: var(--seeds-head); }
+  #sd-add, #t-add { background: var(--add-bg); border-color: var(--add-edge); }
+  #t-add > summary { color: var(--add-head); font-weight: 700; }
+  .test-list { background: var(--test-bg); border: 1px solid var(--test-edge); border-radius: 10px; padding: 10px 12px; display: grid; gap: 10px; }
+  .test-list > .section-head { color: var(--test-head); }
+  #sd-add > summary { color: var(--add-head); font-weight: 700; }
+  .section-head { font-size: 13px; font-weight: 700; }
+  .seed-ways { display: grid; gap: 12px; margin-top: 10px; }
+  .seed-way { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--add-edge); border-radius: 8px; background: var(--panel); }
+  .seed-way-head { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+  .b-notes { display: grid; gap: 6px; margin-top: 8px; }
+  .b-notes input { font: inherit; font-size: 13px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
+  .b-row:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+  kbd { font: 11px var(--mono); padding: 0 4px; border: 1px solid var(--line); border-radius: 3px; }
+  @media (max-width: 700px) { .loop-top { grid-template-columns: 1fr; } }
+  .panel { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--panel); display: grid; gap: 10px; }
+  /* Compare */
+  .ctable { border-collapse: collapse; width: 100%; font-size: 13px; background: var(--panel); }
+  .ctable th, .ctable td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .ctable th { font-weight: 600; color: var(--muted); }
+  .ctable tr.base td { background: var(--user-bg); }
+  .ctable tr.older td { color: var(--muted); }
+  details.panel > summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+  .saved { color: var(--ok); font-size: 13px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  /* Generate and annotate: seeds, votes and the review state of each row */
+  .votes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; font-size: 12px; }
+  .vote { padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; }
+  .vote.off { border-color: var(--warn); color: var(--warn); }
+  .example.waiting { border-style: dashed; }
+  .example .state { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .state-pending .state { color: var(--warn); } .state-good .state, .state-relabeled .state, .state-edited .state { color: var(--ok); }
+  .state-accepted .state { color: var(--accent); } .state-removed, .state-dropped { opacity: .6; }
+  .state-removed .state, .state-dropped .state { color: var(--bad); }
+  .rw-row:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+  code { font: 12px var(--mono); overflow-wrap: anywhere; }
+  @media (max-width: 700px) { main { grid-template-columns: 1fr; } nav { border-right: 0; border-bottom: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>prompt2adapter</h1>
+  <div class="backend">
+    <span class="dot" id="dot"></span><span id="state">checking</span>
+    <label class="muted" for="model" title="A teacher writes and labels training data. The student, the model the adapters are trained on, is chosen in the Generate step.">Teacher</label>
+    <select id="model" title="The teacher the GPU serves; changing it restarts the GPU job"></select>
+    <button id="start" class="primary">Start GPU</button><button id="stop">Stop</button>
+    <button id="theme" title="Switch between light and dark mode; remembered in this browser">Light mode</button>
+  </div>
+</header>
+<main>
+  <nav id="nav"></nav>
+  <section id="view"></section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+
+// Light or dark: the system's choice until the person picks one with the header's toggle, then theirs,
+// kept in this browser.
+function currentTheme() {
+  const set = document.documentElement.dataset.theme;
+  return set || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+}
+function applyTheme(theme) {
+  if (theme) document.documentElement.dataset.theme = theme;
+  // It names the mode in use; pressing it switches to the other.
+  const b = $("theme"); if (b) { const dark = currentTheme() === "dark"; b.textContent = dark ? "Dark mode" : "Light mode"; b.title = `Switch to ${dark ? "light" : "dark"} mode; remembered in this browser`; b.setAttribute("aria-pressed", dark ? "true" : "false"); }
+}
+try { applyTheme(localStorage.getItem("p2a.theme")); } catch (e) { applyTheme(null); }
+document.addEventListener("DOMContentLoaded", () => {
+  applyTheme(null);
+  $("theme").onclick = () => {
+    const next = currentTheme() === "dark" ? "light" : "dark";
+    applyTheme(next);
+    try { localStorage.setItem("p2a.theme", next); } catch (e) {}
+  };
+});
+let steps = [], current = null, backendState = "stopped";
+// Where models run: { local: false } on the cluster; { local: true, memory_gb } with p2a-serve --local,
+// every model on this Mac with MLX (docs/running.md).
+let mode = { local: false };
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} :
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
+  return r.json();
+}
+
+function fmtSeconds(s) {
+  if (s == null || isNaN(s)) return "";
+  s = Math.max(0, Math.round(s));
+  return s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`;
+}
+
+// Time since a server timestamp, on the server's clock (``now`` comes with each status), so a
+// laptop whose clock differs still counts from the same moment.
+function since(t, now) { return t && now ? fmtSeconds(now - t) : ""; }
+
+// For a wait the page makes itself (one request): shows "<text> 12 s<hint>" in el, updated each
+// second, until the returned function is called.
+function ticker(el, text, hint) {
+  const started = performance.now();
+  const draw = () => { el.textContent = `${text} ${fmtSeconds((performance.now() - started) / 1000)}${hint ? ". " + hint : ""}`; };
+  draw();
+  const id = setInterval(draw, 1000);
+  return () => clearInterval(id);
+}
+
+// The GPU's short name and memory, "H200 140 GB", from nvidia-smi's "NVIDIA H200, 143771 MiB" (or
+// "NVIDIA H100 80GB HBM3, 81559 MiB"); before the job has reported, the type asked for ("H200").
+function gpuName(s) {
+  if (s.gpu) {
+    const [name, memory] = s.gpu.split(",");
+    const model = (name.match(/\b([A-Z]\d{2,3}S?)\b/i) || [null, name.replace(/^NVIDIA\s*/, "")])[1].toUpperCase();
+    const mib = memory && memory.match(/(\d+)\s*MiB/);
+    return mib ? `${model} ${Math.round(+mib[1] / 1024)} GB` : model;
+  }
+  return s.gpu_type ? s.gpu_type.toUpperCase() : "";
+}
+
+function describe(s) {
+  if (s.local || mode.local) {
+    // On this machine: no queue or node; the model's size against what MLX may use, or the GPU's memory.
+    const words = { stopped: "model stopped", starting: "model loading", ready: "model ready", failed: "model stopped with an error" };
+    let text = words[s.state] || s.state;
+    if (s.state === "starting" && s.queued_at) text += ` ${since(s.queued_at, s.now)}, usually under a minute`;
+    if (s.state === "starting" || s.state === "ready") text += ` · ${esc(mode.where || "this Mac (MLX)")}${s.memory_gb ? `, ${s.memory_gb} GB` : ""}${mode.memory_gb ? ` of ${mode.memory_gb} GB` : ""}`;
+    return text;
+  }
+  const parts = { stopped: "GPU stopped", pending: "GPU queued", starting: "model loading",
+                  ready: "model ready", failed: "GPU job ended" };
+  let text = parts[s.state] || s.state;
+  const gpu = gpuName(s);
+  const where = s.partition ? `${s.partition}${s.account ? " (" + s.account + ")" : ""}` : "";
+  if (s.state === "pending") {
+    if (s.queued_at) text += ` ${since(s.queued_at, s.now)}`;
+    text += gpu ? ` for an ${gpu}` : "";
+    if (where) text += ` on ${where}`;
+    if (s.estimated_start) text += `, estimated to start ${new Date(s.estimated_start + "Z").toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+    if (s.reason && s.reason !== "None") text += ` (${s.reason})`;
+  } else if (s.node) {
+    if (s.state === "starting" && s.running_since) text += ` ${since(s.running_since, s.now)}, usually 4 to 6 minutes`;
+    text += ` · ${gpu ? gpu + " " : ""}on ${s.node.split(".")[0]}${where ? " · " + where : ""}`;
+  }
+  return text;
+}
+
+// The full details, for the status line's tooltip.
+function describeLong(s) {
+  if (s.local || mode.local) return [s.model && `Teacher: ${s.model}`, s.gpu && `Machine: ${s.gpu}`, s.job_id && `Process: ${s.job_id}`,
+                       s.log && `Log: ${s.log}`, ...(s.log_tail || [])].filter(Boolean).join("\n");
+  return [s.model && `Teacher: ${s.model}`, s.gpu && `GPU: ${s.gpu}`, !s.gpu && s.gpu_type && `GPU asked for: ${s.gpu_type.toUpperCase()}`,
+          s.node && `Node: ${s.node}`, s.partition && `Partition: ${s.partition}, QoS ${s.qos}, account ${s.account}`,
+          s.job_id && `SLURM job: ${s.job_id}`, s.estimated_start && `Estimated start when queued: ${s.estimated_start} UTC`,
+          s.log && `Log: ${s.log}`].filter(Boolean).join("\n");
+}
+
+async function refresh() {
+  try {
+    const s = await api("/api/backend");
+    backendState = s.state;
+    $("dot").className = "dot " + s.state;
+    $("state").textContent = describe(s);
+    $("state").title = describeLong(s);
+    const running = ["pending", "starting", "ready"].includes(s.state);
+    // Start is offered when nothing runs, or when another teacher is chosen. Choosing another teacher
+    // starts (or reuses) that teacher's own job; the one shown before keeps running, since the loop may
+    // use it.
+    const other = $("model").dataset.touched && s.model !== $("model").value;
+    $("start").textContent = other ? "Use this teacher" : mode.local ? "Start model" : "Start GPU";
+    $("start").disabled = running && !other;
+    // A job started for a model no longer offered (such as a student) shows as its own entry.
+    if (running && s.model && ![...$("model").options].some((o) => o.value === s.model)) {
+      const o = document.createElement("option"); o.value = s.model; o.textContent = s.model.split("/").pop() + " (running)";
+      $("model").append(o);
+    }
+    if (running && s.model && !$("model").dataset.touched) $("model").value = s.model;
+    $("stop").disabled = s.state === "stopped";
+    const send = $("send"); if (send && !send.dataset.busy) send.disabled = s.state !== "ready";
+  } catch (e) { $("state").textContent = "server: " + e.message; }
+}
+
+function render() {
+  $("nav").innerHTML = steps.map((s, i) =>
+    `<a href="#${s.id}" class="${s.id === current ? "active" : ""}"><span class="n">${i + 1}</span>${s.title}</a>`).join("")
+    + `<a href="#model" class="${current === "model" ? "active" : ""}"><span class="n">·</span>Try the model</a>`;
+  if (current === "model") {
+    $("view").innerHTML = `<h2>Try the model</h2>
+      <p class="muted">A conversation with the model on the GPU node. Enter sends; Shift+Enter starts a new line.</p>
+      <div class="chat">
+        <div class="log" id="log"></div>
+        <p></p>
+        <textarea id="prompt" placeholder="Ask something">Say hello in one sentence.</textarea>
+        <div class="controls">
+          <button id="send" class="primary">Send</button>
+          <label><input type="checkbox" id="stream" checked> Stream</label>
+          <label title="Ask the model to think before it answers"><input type="checkbox" id="thinking" checked> Thinking</label>
+          <label title="Show each reply's thinking open; collapsed when unchecked"><input type="checkbox" id="thinkopen"> Expand thinking</label>
+          <label>Max tokens <select id="maxtok"><option>512</option><option selected>2048</option><option>8192</option></select></label>
+          <button id="clear">New conversation</button>
+        </div>
+      </div>`;
+    $("send").onclick = send;
+    $("clear").onclick = () => { conversation = []; $("log").innerHTML = ""; };
+    $("thinkopen").checked = expandThinking;
+    $("thinkopen").onchange = () => {
+      expandThinking = $("thinkopen").checked;
+      try { localStorage.setItem("p2a.expandThinking", expandThinking ? "1" : "0"); } catch (e) {}
+      document.querySelectorAll("details.thinking").forEach((d) => { d.open = expandThinking; });
+    };
+    $("prompt").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (!$("send").disabled) send(); } };
+    drawConversation();
+    refresh();
+    return;
+  }
+  if (current === "task") { renderTask(); return; }
+  if (current === "generate") { renderGenerate(); return; }
+  if (current === "evaluate") { renderEvaluate(); return; }
+  if (current === "train") { renderTrain(); return; }
+  if (current === "compare") { renderCompare(); return; }
+}
+
+// ---- Generate and annotate ------------------------------------------------------------------
+// Top to bottom: the student and the run; the three teachers; the seed box, which is the run's seeds
+// and nothing else; the teachers against the person, on the rows the person labeled; generation
+// from the seeds; the generated rows, each shown once all three teachers have voted on it, 10 a page
+// in the list the person picks; and certification, optional, before training. The test set is its
+// Evaluate step. The student choice is remembered in this browser.
+async function renderGenerate() {
+  const [students, runsList] = await Promise.all([api("/api/students"), api("/api/runs")]);
+  // The config's default student, unless the person picked another in this browser (p2a.student_choice).
+  let student = (students.find((m) => m.default) || students[0]).model;
+  try {
+    const chosen = localStorage.getItem("p2a.student_choice");
+    if (chosen && students.some((m) => m.model === chosen)) student = chosen;
+  } catch (e) {}
+  const usable = usableRuns(runsList);
+  $("view").innerHTML = `<h2>Generate and annotate</h2>
+    <p>Your seeds are the examples the three teachers imitate, and the rows they are measured against. The teachers write
+       rows from them and each labels every row without seeing the others' labels. You review the rows as they arrive;
+       what you mark good, relabel or edit trains with your label.</p>
+    <div class="loop-top">
+      <label class="field">Student
+        <span class="help">The model the adapters are trained on, and the prompted baseline they are compared against.</span>
+        <select id="g-student">${students.map((m) => `<option value="${esc(m.model)}"${m.model === student ? " selected" : ""}>${esc(m.label)}</option>`).join("")}</select></label>
+      <label class="field">Run
+        <span class="help">A run holds one task's seeds, generated rows and your review. Start one from the task you described.</span>
+        <span class="run-row">
+          <select id="g-run"><option value="">(none)</option>${usable.map((r) => `<option value="${esc(r.task + "/" + r.name)}">${esc(r.title)} · ${esc(r.name)}</option>`).join("")}</select>
+          <button id="g-new">New run from the task</button>
+          <button id="g-remove" title="Moves the run to runs/archive; it is kept, not deleted">Remove this run</button></span></label>
+    </div>
+    <div class="panel" id="g-teachers"></div>
+    <div id="g-body"></div>`;
+  $("g-student").onchange = () => { try { localStorage.setItem("p2a.student_choice", $("g-student").value); } catch (e) {} };
+  if (loopRun) $("g-run").value = `${loopRun.task}/${loopRun.name}`;
+  $("g-run").onchange = () => {
+    const v = $("g-run").value;
+    loopRun = v ? usable.find((r) => `${r.task}/${r.name}` === v) : null;
+    try { localStorage.setItem("p2a.run", v); } catch (e) {}
+    resetRun(); drawLoop();
+  };
+  $("g-new").onclick = newRun;
+  $("g-remove").onclick = async () => {
+    if (!loopRun) return;
+    if (!confirm(`Remove the run ${loopRun.name} from the page? It is moved to runs/archive/${loopRun.task}/, with its seeds, rows, adapters and scores, and kept there.`)) return;
+    try {
+      const r = await api(runUrl("/remove"), {});
+      loopRun = null; loopSummary = null; resetRun();
+      try { localStorage.removeItem("p2a.run"); } catch (e) {}
+      trainRun = null; compareRun = null; evalRun = null;
+      alert(`Moved to ${r.moved_to}.`);
+      renderGenerate();
+    } catch (e) { alert(e.message); }
+  };
+  drawTeachers();
+  drawLoop();
+}
+
+// Runs from before the seed box are not offered: their seeds included rows the page never showed.
+// Reopens the run this browser last used, else the newest run.
+function usableRuns(runsList) {
+  const usable = runsList.filter((r) => r.seed_box);
+  if (!loopRun && usable.length) {
+    try { const saved = localStorage.getItem("p2a.run"); loopRun = usable.find((r) => `${r.task}/${r.name}` === saved) || null; } catch (e) {}
+    if (!loopRun) loopRun = [...usable].sort((a, b) => (b.created || "").localeCompare(a.created || ""))[0];
+  }
+  return usable;
+}
+
+// ---- The run's state on the page ------------------------------------------------------------
+let loopRun = null, loopSummary = null, loopPoll = null, loopRows = [], loopSeeds = [], certBatch = null, certAnswers = {};
+// Rows the person is editing, and the generated rows' filter: kept across redraws, not reloads.
+const editingRows = new Set(), editingSeeds = new Set();
+// Whether "Add seeds" is open: null until the person opens or closes it, then kept across redraws.
+// No filter at first, so the page does not fill with rows; a chosen filter shows ROWS_PER_PAGE at a time.
+let rowFilter = null, rowWriter = "", rowPage = 0, seedAddOpen = null;
+// The seed shown in full; the other kept seeds are a compact list, each line opening its seed. Seeds
+// being edited are always shown in full.
+let seedOpen = null;
+const ROWS_PER_PAGE = 10;
+
+function resetRun() { loopRows = []; loopSeeds = []; certBatch = null; certAnswers = {}; editingRows.clear(); editingSeeds.clear(); rowPage = 0; seedOpen = null; seedListOpen = false; }
+function runKey() { return loopRun ? `${loopRun.task}/${loopRun.name}` : ""; }
+function runUrl(suffix) { return `/api/runs/${encodeURIComponent(loopRun.task)}/${encodeURIComponent(loopRun.name)}${suffix || ""}`; }
+function idUrl(prefix, id, suffix) { return runUrl(`/${prefix}/${encodeURIComponent(id)}${suffix || ""}`); }
+function short(model) { return String(model || "").split("/").pop(); }
+function plural(n, word) { return `${n} ${word}${n === 1 ? "" : "s"}`; }
+
+async function newRun() {
+  if (!flow) { alert("Open the task first (step 1), then start a run from it."); return; }
+  try {
+    const s = await api("/api/runs", { flow, student: $("g-student").value });
+    loopRun = { task: s.task, name: s.name, title: s.title };
+    try { localStorage.setItem("p2a.run", `${s.task}/${s.name}`); } catch (e) {}
+    resetRun();
+    if (s.refused_examples && s.refused_examples.length)
+      alert(`${plural(s.refused_examples.length, "example")} of the task could not be seeds: ` + s.refused_examples.map((r) => `${r.where}: ${r.reason}`).join("; "));
+    renderGenerate();
+  } catch (e) { alert(e.message); }
+}
+
+// The three teachers' jobs: each state, and one action to start them all.
+async function drawTeachers() {
+  const box = $("g-teachers"); if (!box) return;
+  if (!box.innerHTML) box.innerHTML = `<b style="font-size:13px">Teachers</b><div class="muted">Asking the scheduler…</div>`;
+  let t;
+  try { t = await api("/api/teachers"); } catch (e) { box.textContent = "teachers: " + e.message; return; }
+  const rows = Object.entries(t.teachers).map(([model, s]) =>
+    `<div class="teacher"><span class="dot ${s.state}"></span><b>${esc(short(model))}</b>${model === t.header_model ? ` <span class="tag">also the header's</span>` : ""}<span class="muted">${esc(describe(s))}</span></div>`).join("");
+  // Stop ends only the loop's own teachers; the header's teacher, shared with the task page and
+  // "Try the model", is stopped from the header.
+  const own = Object.entries(t.teachers).filter(([model]) => model !== t.header_model);
+  const any = own.some(([, s]) => s.state !== "stopped" && s.state !== "failed");
+  const ownNames = own.map(([model]) => short(model)).join(" and ");
+  if (t.one_at_a_time) {
+    // Local mode: three teachers do not fit in this Mac's memory together, so Generate, Measure and
+    // Relabel load each in turn, and nothing needs starting here.
+    box.innerHTML = `<b style="font-size:13px">Teachers</b><div class="teachers">${rows}</div>
+      <div class="muted">On ${mode.engine === "vllm" ? "this machine's GPU" : "this Mac"} the teachers take turns: a generation loads each in turn to write its share, then each in turn to label every row, so rows appear when the round ends. Nothing needs starting here.</div>`;
+    teachersReady = true;
+    setJobButtons();
+    return;
+  }
+  box.innerHTML = `<b style="font-size:13px">Teachers</b><div class="teachers">${rows}</div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="primary" id="g-tstart" ${t.ready ? "disabled" : ""}>Start all three</button>
+      <button id="g-tstop" ${any ? "" : "disabled"} title="Stops ${esc(ownNames)}; the header's teacher is stopped from the header">${own.length === Object.keys(t.teachers).length ? "Stop all three" : `Stop the other ${own.length}`}</button>
+      <span class="muted">${t.ready ? "All three are ready." : "Each runs on its own GPU; generation starts once all three are ready."}</span></div>`;
+  $("g-tstart").onclick = async () => { $("g-tstart").disabled = true; await api("/api/teachers/start", {}).catch((e) => alert(e.message)); drawTeachers(); };
+  $("g-tstop").onclick = async () => { await api("/api/teachers/stop", {}); drawTeachers(); };
+  teachersReady = t.ready;
+  setJobButtons();
+}
+let teachersReady = false;
+
+function jobRunning() { return !!(loopSummary && loopSummary.job && loopSummary.job.running); }
+function setJobButtons() {
+  for (const id of ["g-go", "g-measure", "g-relabel"]) { const b = $(id); if (b) b.disabled = !teachersReady || jobRunning(); }
+  // Stop, beside Generate, while a generation (or its resumption) runs and has not been asked to stop.
+  const job = loopSummary && loopSummary.job, stopBtn = $("g-stop");
+  if (stopBtn) stopBtn.hidden = !(job && job.running && JOB_PANEL[job.kind] === undefined && job.phase !== "filter" && !job.stopping);
+  const w = $("t-write"); if (w) w.disabled = jobRunning();
+}
+
+async function drawLoop() {
+  const body = $("g-body"); if (!body) return;
+  if (!loopRun) {
+    body.innerHTML = `<div class="placeholder">No run yet. Describe the task in step 1, then choose "New run from the task".</div>`;
+    return;
+  }
+  try {
+    [loopSummary] = await Promise.all([api(runUrl()), loadSeeds(), loadRows(true)]);
+  } catch (e) { body.innerHTML = `<p class="problems">${esc(e.message)}</p>`; return; }
+  const s = loopSummary, frozen = !!s.certify;
+  body.innerHTML = `
+    <div class="panel" id="g-seeds"></div>
+    <div class="panel" id="g-agree"></div>
+    <div class="panel"><b style="font-size:13px">Generate from the seeds</b>
+      <span class="help">The three teachers share the count; each row is labeled by all three as soon as it is written, and
+        appears below once the three votes are in.</span>
+      ${frozen ? `<span class="muted">Certification has started, so this run's seeds and rows are frozen. Start a new run to generate more.</span>` : `
+      <div class="actions-row">
+        <label>Rows <input type="number" id="g-n" min="1" max="300" step="1" value="20" style="width:70px"> <span class="muted">(1 to 300)</span></label>
+        <label class="field" style="font-weight:400;display:flex;gap:6px;align-items:center">Then
+          <select id="g-mode">
+            <option value="review_all">review every row</option>
+            <option value="problematic">review only the problematic ones</option>
+            <option value="trust">trust the teachers</option></select></label>
+        <button class="primary" id="g-go">Generate</button>
+        <button class="job-stop" id="g-stop" hidden title="Send no new request; the ones already sent finish, and every row labeled so far is kept">Stop</button></div>
+      <span class="help" id="g-mode-help"></span>`}
+      ${s.guidance.length ? `<span class="muted">Guidance for the writers, from an earlier version of this step: ${s.guidance.map(esc).join("; ")}</span>` : ""}
+      ${(s.interrupted || []).map((r) => `<div class="problems" style="font-size:13px">Round ${r.round} was interrupted (the server restarted while it ran):
+          ${r.usable} rows written, ${r.labeled} labeled by all three. Finishing it labels the rest and adds them below, without writing again.
+          <button class="g-resume" data-round="${r.round}" data-mode="${esc(r.mode || "")}">Finish round ${r.round}</button></div>`).join("")}
+      <div id="g-job">${jobHtml(s.job, "generate")}</div></div>
+    <div class="panel" id="g-rows"></div>
+    <div class="panel" id="g-certify"></div>`;
+  drawAgreement(s.agreement);
+  drawSeeds();
+  drawRows();
+  drawCertify();
+  const mode = $("g-mode");
+  if (mode) {
+    try { mode.value = localStorage.getItem("p2a.generate_mode") || "review_all"; } catch (e) {}
+    const help = () => {
+      $("g-mode-help").textContent = {
+        review_all: "Every row waits for you: mark it good, change its label or content, or remove it. Only the rows you act on train.",
+        problematic: "Rows the teachers split on, and rows a filter flags (a duplicate, or too close to a test row), wait for you; rows all three agree on are accepted with their label.",
+        trust: "Rows all three agree on are accepted with their label; rows they split on, and rows a filter flags, are dropped. You can still review any row.",
+      }[mode.value];
+      try { localStorage.setItem("p2a.generate_mode", mode.value); } catch (e) {}
+    };
+    mode.onchange = help; help();
+    for (const b of document.querySelectorAll(".g-resume")) b.onclick = async () => {
+      // The round's own mode when it was recorded, else the mode chosen now.
+      const m = b.dataset.mode || mode.value;
+      try {
+        await api(runUrl("/resume"), { round: +b.dataset.round, mode: m });
+        loopSummary.job = { running: true, kind: "generate" }; loopSummary.interrupted = [];
+        setJobButtons(); pollJob(); b.closest("div").remove();
+      } catch (e) { alert(e.message); }
+    };
+    $("g-go").onclick = async () => {
+      if (!countOk("g-n")) return;
+      try {
+        await api(runUrl("/generate"), { n: +$("g-n").value, mode: mode.value });
+        loopSummary.job = { running: true, kind: "generate" };
+        setJobButtons(); pollJob();
+      } catch (e) { alert(e.message); }
+    };
+  }
+  setJobButtons();
+  if (s.job && s.job.running) pollJob();
+}
+
+// ---- Teachers against you, on the rows you labeled ------------------------------------------
+function ciHtml(ci) { return ci ? ` <span class="muted">[${ci.join(", ")}]</span>` : ""; }
+
+function drawAgreement(a) {
+  const box = $("g-agree"); if (!box) return;
+  const s = loopSummary;
+  const head = a.headline_label ? `${esc(a.headline_label)} F1` : "weighted F1";
+  const table = a.rows ? `<table class="tbl"><tr><th>teacher</th><th>accuracy, 95% interval</th><th>${head}, 95% interval</th></tr>
+      ${Object.entries(a.by).map(([who, m]) => `<tr><td>${esc(who === "majority" ? "majority of the three" : short(who))}</td>
+        <td>${m.accuracy}${ciHtml(m.accuracy_ci95)}</td><td>${m.headline_f1 == null ? "<span class=\"muted\">no rows of this label</span>" : m.headline_f1 + ciHtml(m.headline_f1_ci95)}</td></tr>`).join("")}</table>` : "";
+  const on = [a.sources.seeds && plural(a.sources.seeds, "seed"), a.sources.generated && `${plural(a.sources.generated, "generated row")} you marked good or relabeled`,
+              a.sources.certify && `${plural(a.sources.certify, "row")} you labeled in certification`].filter(Boolean).join(", ");
+  box.innerHTML = `<b style="font-size:13px">Teachers against you, on the rows you labeled</b>
+    ${a.rows ? `${table}<span class="muted">On ${on}: ${Object.entries(a.labels).map(([k, v]) => `${v} ${esc(k)}`).join(", ")}.
+        With this few, the intervals are wide: read the order of the teachers, not their exact scores. Rows you edited are not
+        counted, since the teachers voted on their earlier content.</span>`
+      : `<span class="muted">Nothing measured yet. The teachers label your seeds when you generate, or when you ask below; each row you
+        mark good or relabel is added as you go.</span>`}
+    ${a.unmeasured_seeds ? `<span class="muted">${plural(a.unmeasured_seeds, "seed")} not measured yet (new, edited, or labeled before the definition changed).</span>` : ""}
+    ${s.definition.changed_since_votes ? `<span class="problems">The definition changed since the teachers voted: relabel to see their votes under it.</span>` : ""}
+    <div class="actions-row"><button id="g-measure">Measure the teachers on the seeds</button>
+      ${s.definition.rules.length ? `<button id="g-relabel">Relabel every row with the new definition</button>` : ""}</div>
+    <div id="g-agree-job">${jobHtml(s.job, "agree")}</div>
+    ${s.definition.rules.length ? `<span class="muted">Rules you added to the definition: ${s.definition.rules.map((r) => `<br>· ${esc(r.label)}: ${esc(r.rule)}`).join("")}</span>` : ""}`;
+  const on2 = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
+  on2("g-measure", () => startJob("/measure"));
+  on2("g-relabel", () => {
+    if (confirm("Every generated row and seed is labeled again by the three teachers, with the definition as it is now. Rows you acted on keep your label. Continue?")) startJob("/relabel");
+  });
+  setJobButtons();
+}
+
+async function startJob(path) {
+  const kind = { "/measure": "measure the teachers", "/relabel": "relabel" }[path];
+  try {
+    await api(runUrl(path), {}); loopSummary.job = { running: true, kind: kind }; setJobButtons();
+    const agreeBox = $("g-agree-job"); if (agreeBox && kind) agreeBox.innerHTML = jobHtml(loopSummary.job, "agree");
+    pollJob();
+  } catch (e) { alert(e.message); }
+}
+
+// A job's progress shows beside the button that started it: measuring and relabeling in the
+// agreement panel, generation in the generation panel.
+const JOB_PANEL = { "measure the teachers": "agree", relabel: "agree", "write the test set": "test" };
+function jobHere(job, where) { return (JOB_PANEL[job.kind] || "generate") === where; }
+
+function jobHtml(job, where) {
+  if (!job || (job.kind && !jobHere(job, where || "generate"))) return "";
+  const elapsed = job.running && job.started ? since(job.started, job.now) : "";
+  if (job.running && job.kind === "measure the teachers") {
+    const total = job.total || 0, done = job.labeled || 0;
+    const pct = total ? Math.round(100 * done / total) : 0;
+    return `<div class="muted">Measuring: each seed is sent to all three teachers, which label it without seeing your label.
+      ${total ? `${done} of ${plural(total, "seed")} labeled by all three` : "Starting"}, ${elapsed}. A handful of seeds takes 1 to 2 minutes;
+      the table above fills in when it finishes.</div><div class="bar"><div style="width:${pct}%"></div></div>`;
+  }
+  if (job.running) {
+    const total = job.total || 0, done = job.labeled || 0;
+    const pct = total ? Math.round(100 * done / total) : 0;
+    const parts = job.phase === "write test"
+      ? `${job.written || 0} of ${total} written, ${done} waiting for your label${job.failed ? `, ${job.failed} unusable` : ""}`
+      : job.phase === "generate"
+      ? `${job.written || 0} of ${total} written, ${done} labeled by all three${job.failed ? `, ${job.failed} unusable` : ""}${job.teacher ? ` · now ${esc(short(job.teacher))}: ${esc(job.step || "")}` : ""}`
+      : job.phase === "filter" ? `${done} labeled by all three; checking for duplicates and rows close to test, up to a minute`
+      : `${esc(job.phase || "starting")}${total ? ` ${done} of ${total}` : ""}`;
+    // Stop: no new request is sent, those already sent finish, and what was done is kept.
+    // A generation's Stop is beside its Generate button; other jobs keep theirs on the progress line.
+    const stop = job.phase === "filter" ? "" : job.stopping
+      ? `<span class="problems">Stopping: the requests already sent are finishing; what was labeled is kept.</span>`
+      : (where || "generate") === "generate" ? ""
+      : `<button class="job-stop" title="Send no new request; the ones already sent finish, and every row labeled so far is kept">Stop</button>`;
+    return `<div class="actions-row"><span class="muted">${esc(job.kind || "")}: ${parts} · ${elapsed} elapsed${job.stopping ? "" : jobRemaining(job)}</span>${stop}</div>
+      <div class="bar"><div style="width:${pct}%"></div></div>`;
+  }
+  if (job.error) return `<div class="problems">${esc(job.kind)} failed: ${esc(job.error)}</div>`;
+  // The last log line, without its time stamp, is the job's own summary of what it did.
+  const last = ((job.log || []).slice(-1)[0] || "").replace(/^\d\d:\d\d:\d\d /, "");
+  if (job.done && job.stopping && last) return `<div class="problems">${esc(last)}</div>`;
+  return job.done && last ? `<div class="muted">${esc(last)}</div>` : "";
+}
+
+// What is left of a running job: from its own rate once a few rows are done, else what a batch of
+// its size takes here (20 rows about 6 minutes, 100 rows about 12, with the three teachers on H200s; the
+// first estimates, 3 and 6, were half what the user saw).
+function jobRemaining(job) {
+  const total = job.total || 0, done = job.labeled || 0, elapsed = job.now - job.started;
+  if (!total || job.phase === "filter") return "";
+  if (done >= 3 && done < total) return ` · about ${fmtSeconds(elapsed / done * (total - done))} left`;
+  if (job.phase === "write test") return ` · usually 2 to 6 minutes for ${total}, longer for a writer that thinks`;
+  if (job.phase === "generate") return ` · a batch of ${total} usually takes about ${total <= 30 ? "6" : total <= 120 ? "12" : "20 or more"} minutes`;
+  return "";
+}
+
+// The Stop button inside a job's box; the box is redrawn every 2 seconds, so it is wired by delegation.
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest && e.target.closest(".job-stop");
+  if (!b || !loopRun) return;
+  if (!confirm("Stop this job? No new request is sent; the ones already sent finish, and every row labeled so far is kept.")) return;
+  b.disabled = true;
+  try {
+    const job = await api(runUrl("/job/stop"), {});
+    if (loopSummary) loopSummary.job = job;
+    for (const [id, where] of [["g-job", "generate"], ["g-agree-job", "agree"], ["t-job", "test"]]) { const box = $(id); if (box) box.innerHTML = jobHtml(job, where); }
+    setJobButtons();
+  } catch (err) { alert(err.message); b.disabled = false; }
+});
+
+// While a job runs, its progress and each newly labeled row arrive every 2 seconds.
+function pollJob() {
+  clearTimeout(loopPoll);
+  const key = runKey();
+  loopPoll = setTimeout(async () => {
+    if (!["generate", "evaluate"].includes(current) || !loopRun || runKey() !== key) return;
+    const job = await api(runUrl("/job")).catch(() => null);
+    if (!job) { pollJob(); return; }
+    if (current === "evaluate") {
+      // The written rows arrive as they are written; the panel is redrawn only when its list grew,
+      // so a label being chosen is not lost.
+      const before = loopSummary && loopSummary.test ? loopSummary.test.written.length : 0;
+      loopSummary = await api(runUrl()).catch(() => loopSummary);
+      loopSummary.job = job;
+      if (!job.running || loopSummary.test.written.length !== before) await drawTest();
+      const testBox = $("t-job"); if (testBox) testBox.innerHTML = jobHtml(job, "test");
+      if (job.running) pollJob();
+      return;
+    }
+    const box = $("g-job"); if (box) box.innerHTML = jobHtml(job, "generate");
+    const agreeBox = $("g-agree-job"); if (agreeBox) agreeBox.innerHTML = jobHtml(job, "agree");
+    if (loopSummary) { loopSummary.job = job; setJobButtons(); }
+    await loadRows(false).catch(() => {});
+    drawRows();
+    if (job.running) { pollJob(); return; }
+    drawLoop();
+  }, 2000);
+}
+
+// ---- The seed box -------------------------------------------------------------------------------
+async function loadSeeds() { loopSeeds = (await api(runUrl("/seeds"))).seeds; }
+
+function seedLabelSelect(cls, id, selected) {
+  return `<select class="${cls}" data-id="${esc(id)}">${loopSummary.labels.map((n) => `<option${n === selected ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>`;
+}
+
+function votesHtml(votes, majority) {
+  if (!votes) return "";
+  return Object.entries(votes).map(([t, l]) => `<span class="vote${majority && l !== majority ? " off" : ""}" title="${esc(t)}">${esc(short(t))}: <b>${esc(l || "no label")}</b></span>`).join(" ");
+}
+
+// The input editor for one row: documents and turns for a conversation, one box per field otherwise.
+function inputEditor(row, prefix) {
+  if (loopSummary.render !== "conversation") {
+    return loopSummary.fields.map((f) => `<label class="field">${esc(f.replace(/_/g, " "))}<textarea class="${prefix}-f" data-f="${esc(f)}" rows="3">${esc(row[f] || "")}</textarea></label>`).join("");
+  }
+  const docs = ((row.messages || []).find((m) => m.role === "documents") || { content: [] }).content || [];
+  const turns = (row.messages || []).filter((m) => m.role !== "documents").map((m) => `${m.role}: ${m.content}`).join("\n");
+  return `<label class="field">Documents <span class="help">One passage per paragraph; leave empty for none.</span>
+      <textarea class="${prefix}-docs" rows="4">${esc(docs.join("\n\n"))}</textarea></label>
+    <label class="field">Conversation <span class="help">One turn per line, starting "user:" or "assistant:". The last line is the user's question.</span>
+      <textarea class="${prefix}-turns" rows="3" placeholder="user: ...">${esc(turns)}</textarea></label>`;
+}
+
+// The row an editor holds, in the task's input shape; the server checks it.
+function readInput(box, prefix) {
+  if (loopSummary.render !== "conversation") {
+    const out = {};
+    for (const t of box.querySelectorAll(`.${prefix}-f`)) out[t.dataset.f] = t.value;
+    return out;
+  }
+  const docs = box.querySelector(`.${prefix}-docs`).value.split(/\n\s*\n/).map((d) => d.trim()).filter(Boolean);
+  const turns = [];
+  for (const line of box.querySelector(`.${prefix}-turns`).value.split("\n").map((l) => l.trim()).filter(Boolean)) {
+    const m = line.match(/^(user|assistant)\s*:\s*(.*)$/i);
+    if (m) turns.push({ role: m[1].toLowerCase(), content: m[2] });
+    else if (turns.length) turns[turns.length - 1].content += " " + line;
+  }
+  return { messages: [{ role: "documents", content: docs }, ...turns] };
+}
+
+function refusedHtml(r) {
+  const added = r.added.length ? `<span class="saved">${plural(r.added.length, "row")} added.</span> ` : "";
+  return added + (r.refused.length ? `<span class="problems">${plural(r.refused.length, "row")} refused: ${r.refused.map((x) => `${esc(x.where)}: ${esc(x.reason)}`).join("; ")}.</span>` : "");
+}
+
+function drawSeeds() {
+  const box = $("g-seeds"); if (!box) return;
+  const s = loopSummary, frozen = !!s.certify;
+  const kept = loopSeeds.filter((r) => r.kept !== false), waiting = loopSeeds.filter((r) => r.kept === false);
+  const shape = s.render === "conversation"
+    ? `JSONL, one row per line: <code>{"label": "${esc(s.labels[0])}", "messages": [{"role": "documents", "content": ["passage", ...]}, {"role": "user", "content": "question"}]}</code>;
+       or CSV with a header line: <code>label,question,documents,conversation</code> (documents separated by a blank line; earlier turns one per line as "user: ..." or "assistant: ..."; documents and conversation optional)`
+    : `JSONL, one row per line: <code>{"label": "${esc(s.labels[0])}", ${s.fields.map((f) => `"${esc(f)}": "..."`).join(", ")}}</code>; or CSV with a header line: <code>label,${s.fields.map(esc).join(",")}</code>`;
+  const card = (r, i) => {
+    const editing = editingSeeds.has(r.id);
+    const shown = inputHtml(r, s.render === "fields" ? s.fields : null);
+    const votes = r.votes ? `<div class="votes">${votesHtml(r.votes, r.label)}</div>` : "";
+    const from = r.source === "header teacher" ? `written by ${esc(short(r.writer))}${r.temperature != null ? ` at temperature ${esc(String(r.temperature))}` : ""}, asked for ${esc(r.target)}, labeled ${esc(r.teacher_label || "?")} blind` : esc(r.source);
+    return `<div class="example${r.kept === false ? " waiting" : ""}" data-id="${esc(r.id)}"><div class="head"><span class="badge">${i + 1}</span>
+        Label ${seedLabelSelect("sd-label", r.id, r.label)}
+        <span class="muted">${shown.summary} · ${from}${r.edited ? " · edited" : ""}</span>
+        ${frozen ? "" : `<span class="actions">${r.kept === false ? `<button class="sd-keep primary">Keep as a seed</button>` : ""}
+          <button class="sd-edit">${editing ? "Cancel" : "Edit"}</button><button class="sd-del">Remove</button></span>`}</div>
+        ${editing ? `<div class="form">${inputEditor(r, "sd")}<div class="actions-row"><button class="sd-save primary">Save</button><span class="sd-status problems"></span></div></div>` : shown.html}
+        ${votes}</div>`;
+  };
+  box.innerHTML = `<div class="seed-list"><span class="section-head">Seeds (${kept.length})</span>
+    <span class="help">These rows, and only these, are the examples the writers imitate, and the rows the teachers are measured on.
+      Test is never shown here, written from or trained on.${frozen ? " Certification has started, so the seeds are frozen." : ""}</span>
+    ${seedListHtml(kept, waiting, card, s)}</div>
+    ${frozen ? "" : `<details class="panel" id="sd-add"${seedAddOpen === null ? (loopSeeds.length ? "" : " open") : seedAddOpen ? " open" : ""}><summary>Add seeds: generate, upload or paste, or write one</summary>
+      <span class="help" style="margin-top:6px">Three ways to add seeds; use any of them, as often as you like. Each row is checked
+        against the task, and a refused row is listed with the reason.</span>
+      <div class="seed-ways">
+        <div class="seed-way"><div class="seed-way-head"><span class="badge">1</span><b>Generate with the header's teacher</b></div>
+          <span class="help">The teacher at the top right writes rows from your task and your kept seeds, then labels each without seeing which
+            label was asked for. They wait above, dashed, until you keep them.${backendState === "ready" ? "" : " Start the teacher at the top right first."}</span>
+          <div class="actions-row"><label>How many <input type="number" id="sd-n" min="1" max="32" step="1" value="4" style="width:60px"> <span class="muted">(1 to 32)</span></label>
+            <input type="text" id="sd-note" placeholder="A note for the writer (optional)" style="flex:1;min-width:200px">
+            <label title="Let the writer think first; slower"><input type="checkbox" id="sd-think"> Writer thinks</label>
+            <label title="Empty uses the model's own recommended setting (1.0 for the three teachers). Lower keeps close to the seeds and the most likely wording, higher varies more and drifts more. The label is always read greedily.">Temperature
+              <input type="number" id="sd-temp" min="0" max="2" step="0.1" value="${s.seed_temperature == null ? "" : esc(String(s.seed_temperature))}" placeholder="model's" style="width:76px"> <span class="muted">(0 to 2; empty is the model's own)</span></label>
+            <button class="primary" id="sd-gen">Generate seeds</button><span id="sd-gen-status" class="muted"></span></div></div>
+        <div class="seed-way"><div class="seed-way-head"><span class="badge">2</span><b>Upload or paste labeled rows</b></div>
+          <span class="help">${shape}.</span>
+          <div class="actions-row"><input type="file" id="sd-file" accept=".jsonl,.json,.csv,text/csv,application/json"></div>
+          <textarea id="sd-paste" rows="4" placeholder="Or paste JSONL or CSV here"></textarea>
+          <div class="actions-row"><button id="sd-paste-go">Add the pasted rows</button><span id="sd-paste-status"></span></div></div>
+        <div class="seed-way"><div class="seed-way-head"><span class="badge">3</span><b>Write one yourself</b></div>
+          <div class="form" id="sd-own">${inputEditor({}, "own")}</div>
+          <div class="actions-row">Label ${seedLabelSelect("", "own", s.labels[0]).replace("<select", '<select id="own-label"')}
+            <button id="sd-own-go">Add this seed</button><span id="sd-own-status"></span></div></div>
+      </div>
+      </div></details>`}`;
+  // Choosing an index line scrolls the seed box to that seed, and marks it.
+  const scrollTo = (id, smooth) => {
+    const scroller = box.querySelector(".seed-scroll");
+    const target = scroller && scroller.querySelector(`.example[data-id="${CSS.escape(id)}"]`);
+    if (target) scroller.scrollTo({ top: target.offsetTop - scroller.offsetTop - 4, behavior: smooth ? "smooth" : "auto" });
+    for (const l of box.querySelectorAll(".seed-line")) l.classList.toggle("chosen", l.dataset.id === id);
+  };
+  for (const b of box.querySelectorAll(".seed-line")) b.onclick = () => { seedOpen = b.dataset.id; scrollTo(seedOpen, true); };
+  if (seedOpen) scrollTo(seedOpen, false);
+  // When rows from the header's teacher arrive, show the first of them in the box.
+  const firstWaiting = waiting.length > seedWaitingSeen ? box.querySelector(".seed-waiting-head") : null;
+  if (firstWaiting) {
+    const scroller = box.querySelector(".seed-scroll");
+    scroller.scrollTo({ top: firstWaiting.offsetTop - scroller.offsetTop - 4 });
+  }
+  seedWaitingSeen = waiting.length;
+  const more = box.querySelector(".seed-more"); if (more) more.ontoggle = () => { seedListOpen = more.open; };
+  for (const sel of box.querySelectorAll(".sd-label")) sel.onchange = () => seedChange(sel.dataset.id, { label: sel.value });
+  for (const b of box.querySelectorAll(".sd-keep")) b.onclick = () => seedChange(b.closest(".example").dataset.id, { kept: true });
+  for (const b of box.querySelectorAll(".sd-del")) b.onclick = async () => {
+    try { await api(idUrl("seeds", b.closest(".example").dataset.id, "/remove"), {}); await refreshSeeds(); } catch (e) { alert(e.message); }
+  };
+  for (const b of box.querySelectorAll(".sd-edit")) b.onclick = () => {
+    const id = b.closest(".example").dataset.id;
+    if (editingSeeds.has(id)) editingSeeds.delete(id); else editingSeeds.add(id);
+    drawSeeds();
+  };
+  for (const b of box.querySelectorAll(".sd-save")) b.onclick = async () => {
+    const card = b.closest(".example"), id = card.dataset.id;
+    try { await api(idUrl("seeds", id), { input: readInput(card, "sd") }); editingSeeds.delete(id); await refreshSeeds(); }
+    catch (e) { card.querySelector(".sd-status").textContent = e.message; }
+  };
+  if (frozen) return;
+  $("sd-add").ontoggle = () => { seedAddOpen = $("sd-add").open; };
+  $("sd-file").onchange = async () => {
+    const f = $("sd-file").files[0]; if (!f) return;
+    const status = $("sd-paste-status"); status.innerHTML = "Reading…";
+    try {
+      const r = await api(runUrl("/seeds"), { text: await f.text(), filename: f.name, source: "uploaded" });
+      await refreshSeeds(); $("sd-paste-status").innerHTML = `${esc(f.name)}: ${refusedHtml(r)}`;
+    } catch (e) { status.className = "problems"; status.textContent = e.message; }
+  };
+  $("sd-paste-go").onclick = async () => {
+    const text = $("sd-paste").value; if (!text.trim()) return;
+    try {
+      const r = await api(runUrl("/seeds"), { text, source: "pasted" });
+      await refreshSeeds(); $("sd-paste-status").innerHTML = refusedHtml(r);
+      if (!r.refused.length) $("sd-paste").value = "";
+    } catch (e) { $("sd-paste-status").innerHTML = `<span class="problems">${esc(e.message)}</span>`; }
+  };
+  $("sd-own-go").onclick = async () => {
+    try {
+      const r = await api(runUrl("/seeds"), { row: { ...readInput($("sd-own"), "own"), label: $("own-label").value } });
+      if (r.added.length) { await refreshSeeds(); $("sd-own-status").innerHTML = refusedHtml(r); }
+      else $("sd-own-status").innerHTML = refusedHtml(r);
+    } catch (e) { $("sd-own-status").innerHTML = `<span class="problems">${esc(e.message)}</span>`; }
+  };
+  $("sd-gen").onclick = async () => {
+    const status = $("sd-gen-status");
+    if (backendState !== "ready") { status.className = "problems"; status.textContent = "Start the header's teacher first (top right)."; return; }
+    if (!countOk("sd-n")) return;
+    const n = +$("sd-n").value;
+    // The browser's own message for a temperature outside 0 to 2, as for the count.
+    const temp = $("sd-temp"), tv = +temp.value;
+    temp.setCustomValidity(temp.value === "" || (tv >= 0 && tv <= 2) ? "" : "Enter a temperature from 0 to 2, or leave it empty for the model's own.");
+    if (!temp.reportValidity()) return;
+    $("sd-gen").disabled = true; status.className = "muted";
+    try {
+      await api(runUrl("/seeds/generate"), { n, note: $("sd-note").value, thinking: $("sd-think").checked,
+                                             temperature: temp.value === "" ? null : tv, seed: Math.floor(Math.random() * 1e6) });
+      followSeedGeneration();
+    } catch (e) { status.className = "problems"; status.textContent = e.message; $("sd-gen").disabled = false; }
+  };
+  restoreWriterFields();
+  // A generation started earlier, before the page was left or reloaded, is picked up again.
+  followSeedGeneration(true);
+}
+
+// Whether a count box holds a whole number within its min and max; if not, the browser's own popup on
+// the box says what is allowed, and the caller sends nothing.
+function countOk(id) {
+  const el = $(id); if (!el) return true;
+  const lo = +el.min, hi = +el.max, v = +el.value;
+  el.setCustomValidity(Number.isInteger(v) && v >= lo && v <= hi ? "" : `Enter a whole number from ${lo} to ${hi}.`);
+  if (el.checkValidity()) return true;
+  el.reportValidity();
+  return false;
+}
+
+// The writer settings of Add seeds and of the sample check, kept in this browser so the seed box's
+// redraw, a reload or leaving the page does not reset them: how many, the note, and Writer thinks.
+const WRITER_FIELDS = { "sd-n": "value", "sd-note": "value", "sd-think": "checked", "sd-temp": "value", "s-n": "value", "s-note": "value", "s-think": "checked" };
+function restoreWriterFields() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem("p2a.writer_fields") || "{}"); } catch (e) {}
+  for (const [id, prop] of Object.entries(WRITER_FIELDS)) {
+    const el = $(id); if (!el) continue;
+    if (saved[id] !== undefined) el[prop] = saved[id];
+    el.addEventListener(prop === "checked" ? "change" : "input", () => {
+      let all = {};
+      try { all = JSON.parse(localStorage.getItem("p2a.writer_fields") || "{}"); } catch (e) {}
+      all[id] = el[prop];
+      try { localStorage.setItem("p2a.writer_fields", JSON.stringify(all)); } catch (e) {}
+    });
+  }
+}
+
+// Seeds from the header's teacher run as the server's own task (loop.start_header_seeds), so leaving
+// the page does not stop them. The page follows the task every 2 seconds, from whichever visit to the
+// page is current, and shows its result once it is done; ``quiet`` skips a finished task that was
+// already shown.
+let seedPoll = null, seedShown = null;
+async function followSeedGeneration(quiet) {
+  clearTimeout(seedPoll);
+  const key = runKey();
+  let p;
+  try { p = await api(runUrl("/seeds/generate/progress")); } catch (e) { return; }
+  if (current !== "generate" || runKey() !== key) return;
+  const box = $("sd-gen-status"), go = $("sd-gen");
+  if (!p.started) return;
+  if (!p.done) {
+    if (go) go.disabled = true;
+    const secs = p.now - p.started, total = p.total || 1, labeled = p.labeled || 0;
+    const left = labeled > 0 && labeled < total ? ` · about ${fmtSeconds(secs / labeled * (total - labeled))} left`
+      : labeled ? "" : ` · usually 1 to 2 minutes for ${total}${p.thinking ? ", longer with thinking on" : ""}`;
+    if (box) {
+      box.className = "muted";
+      box.innerHTML = `Writing, then labeling each row blind: ${p.written || 0} of ${total} written, ${labeled} labeled${p.failed ? `, ${p.failed} unusable` : ""}
+        · ${fmtSeconds(secs)} elapsed${left}<div class="bar"><div style="width:${Math.round(100 * labeled / total)}%"></div></div>`;
+    }
+    seedPoll = setTimeout(() => followSeedGeneration(false), 2000);
+    return;
+  }
+  if (go) go.disabled = false;
+  // Done: show the result once per task, then refresh the seed box with the new rows.
+  // The seed box redraws call this quietly; a finished task already shown leaves the line as it is
+  // unless the box was redrawn and lost it, in which case the result is drawn again.
+  const fresh = seedShown !== `${key}:${p.started}`;
+  seedShown = `${key}:${p.started}`;
+  // New rows on first sight of the finished task; the redraw then calls this again, quietly.
+  if (fresh && !quiet) { await refreshSeeds(); }
+  const st = $("sd-gen-status"); if (!st) return;
+  if (p.error) { st.className = "problems"; st.textContent = p.error; return; }
+  const r = p.result || { added: [], refused: [] };
+  st.className = "muted";
+  st.innerHTML = `${esc(short(r.model))}, ${fmtSeconds((p.finished || p.now) - p.started)}: ${refusedHtml(r)}`;
+}
+
+async function seedChange(id, change) {
+  try { await api(idUrl("seeds", id), change); await refreshSeeds(); } catch (e) { alert(e.message); await refreshSeeds(); }
+}
+
+// The kept seeds, then the rows the header's teacher wrote that wait to be kept, all in one
+// scrollable box of fixed height from the first row on, so the page below never moves as rows
+// arrive. A compact list of the kept seeds (label, documents, question) above it is an index:
+// choosing a line scrolls the box to that seed.
+function seedListHtml(kept, waiting, card, s) {
+  const waitingHtml = waiting.length ? `<div class="seed-waiting-head"><b style="font-size:13px">Written by the header's teacher, not yet seeds (${waiting.length})</b>
+      <span class="help">Check each; keep it, change its label or content, or remove it. Only kept rows are seeds.</span></div>
+      ${waiting.map((r, i) => card(r, kept.length + i)).join("")}` : "";
+  if (!kept.length && !waiting.length) return `<div class="placeholder">No seeds yet. Add some below; generation needs at least one.</div>`;
+  if (!kept.length) return `<div class="placeholder">No kept seeds yet; keep the rows below, or add others.</div>
+    <div class="examples seed-scroll">${waitingHtml}</div>`;
+  const shownId = kept.some((r) => r.id === seedOpen) ? seedOpen : null;
+  const full = kept.map((r, i) => card(r, i)).join("");
+  const brief = (r) => {
+    const turns = (r.messages || []).filter((m) => m.role !== "documents");
+    const docs = ((r.messages || []).find((m) => m.role === "documents") || { content: [] }).content || [];
+    const text = turns.length ? turns[turns.length - 1].content : (s.fields || []).map((f) => r[f] || "").join(" · ");
+    return `${docs.length ? plural(docs.length, "document") + " · " : s.render === "conversation" ? "no documents · " : ""}${text}`;
+  };
+  const counts = {}; for (const r of kept) counts[r.label] = (counts[r.label] || 0) + 1;
+  return `<details class="seed-more"${seedListOpen ? " open" : ""}><summary>Index of the ${kept.length} seeds (${Object.entries(counts).map(([k, v]) => `${v} ${esc(k)}`).join(", ")}): choose one to scroll to it</summary>
+      <div class="seed-lines">${kept.map((r, i) => `<button class="seed-line${r.id === shownId ? " chosen" : ""}" data-id="${esc(r.id)}">
+        <span class="badge">${i + 1}</span><b>${esc(r.label)}</b><span class="muted">${esc(brief(r).slice(0, 140))}</span>
+        ${r.source === "header teacher" ? '<span class="tag">teacher</span>' : ""}${r.edited ? '<span class="tag">edited</span>' : ""}</button>`).join("")}</div></details>
+    <div class="examples seed-scroll">${full}${waitingHtml}</div>`;
+}
+let seedListOpen = false, seedWaitingSeen = 0;
+
+// After a seed changes: the box, and the counts and agreement that read it.
+async function refreshSeeds() {
+  [loopSummary] = await Promise.all([api(runUrl()), loadSeeds()]);
+  drawSeeds(); drawAgreement(loopSummary.agreement);
+}
+
+// ---- The test set -----------------------------------------------------------------------------
+// The rows every adapter and the prompted student are scored on, with labels from the person: the
+// task's recorded split, an upload or paste, or rows a model writes and the person labels. A row the
+// person labels shows no teacher vote and not the label the writer was asked for.
+let testWriters = [], testAddOpen = null;
+
+// The panel is drawn in the Evaluate step (evaluate.js), on the run picked there.
+async function refreshTest() {
+  loopSummary = await api(runUrl());
+  drawTest();
+}
+
+async function drawTest() {
+  const box = $("g-test"); if (!box || !loopSummary) return;
+  const t = loopSummary.test, s = loopSummary, frozen = t.frozen;
+  try { testWriters = await api("/api/test_writers"); } catch (e) { testWriters = []; }
+  const SOURCE_CLASS = { "the task's recorded test split": "src-seed", uploaded: "src-trust", pasted: "src-trust",
+                         "written by a model, labeled by you": "src-person" };
+  const sources = Object.entries(t.by_source).map(([k, v]) => `<span class="src ${SOURCE_CLASS[k] || "src-other"}"><b>${v}</b> ${esc(k)}</span>`).join("");
+  const labels = Object.entries(t.labels).map(([k, v]) => `${v} ${esc(k)}`).join(", ");
+  const pending = t.written.filter((r) => r.state === "pending");
+  const teacherWriters = t.writers.filter((w) => testWriters.some((m) => m.model === w && m.teacher));
+  const writerOpts = testWriters.map((m) => `<option value="${esc(m.model)}"${m.default ? " selected" : ""}>${esc(m.label)}${m.teacher ? " (a teacher)" : ""} · ${esc(describe(m.status))}</option>`).join("");
+  const card = (r) => {
+    const shown = inputHtml(r, s.render === "fields" ? s.fields : null);
+    const keys = s.labels.map((n) => `<button class="tl-label b-opt" data-v="${esc(n)}" title="${esc(s.definitions[n])}">${esc(n)}</button>`).join("");
+    return `<div class="example" data-id="${esc(r.id)}"><div class="head"><span class="state" style="color:var(--warn)">waiting for your label</span>
+        <span class="muted">${shown.summary} · written by ${esc(short(r.writer))}</span></div>${shown.html}
+      <div class="b-choices"><span class="muted" style="align-self:center">The label is</span> ${keys}
+        <button class="tl-remove b-opt" title="Not a usable test row">Remove</button></div></div>`;
+  };
+  box.innerHTML = `<div class="test-list"><span class="section-head">Test set (${t.rows} rows)</span>
+    <span class="help">Test rows are never shown to the writers. Rows close to what the adapters trained on are scored both with and without
+      them.${frozen ? " This run has scores on its test set, so rows cannot be added to it." : ""}</span>
+    ${t.rows ? `<div class="sources"><span class="muted">By source</span>${sources}<span class="muted">· ${labels}</span>
+        <button id="t-remove-all" style="margin-left:auto">Remove the test set</button></div>`
+      : `<div class="placeholder">No test set yet. Upload or paste your own labeled set below, use the task's recorded split, or write rows with a model and label them.</div>`}
+    ${t.few.length && t.rows ? `<span class="muted">Fewer than 30 rows of ${t.few.map(esc).join(", ")}: scores on so few have wide intervals.</span>` : ""}
+    ${teacherWriters.length ? `<span class="problems" style="font-size:13px">Written by ${teacherWriters.map((w) => esc(short(w))).join(", ")}, which also write the training data: such a test shares
+      the training data's style and flatters the adapters. Compare says so; a writer from another family avoids it.</span>` : ""}
+    ${pending.length ? `<b style="font-size:13px;margin-top:8px">Waiting for your label (${pending.length})</b><div class="examples">${pending.slice(0, 5).map(card).join("")}</div>
+      ${pending.length > 5 ? `<span class="muted">${pending.length - 5} more after these.</span>` : ""}` : ""}</div>
+    ${frozen ? `<span class="muted">To change it, remove it first; the scores made on it are set aside, not deleted.</span>` : `<details class="panel" id="t-add"${testAddOpen === null ? (t.rows ? "" : " open") : testAddOpen ? " open" : ""}><summary>Add test rows: upload or paste your set${t.recorded_available ? ", use the recorded split," : ""} or write and label rows</summary>
+      <span class="help" style="margin-top:6px">${t.recorded_available ? "Three" : "Two"} ways to add test rows; their labels are yours, since every system is scored on them.</span>
+      <div class="seed-ways">
+        <div class="seed-way"><div class="seed-way-head"><span class="badge">1</span><b>Upload or paste your labeled set</b></div><span class="help">The same shape as seeds. A row with the same input as a seed is refused.</span>
+          <div class="actions-row"><input type="file" id="t-file" accept=".jsonl,.json,.csv,text/csv,application/json">
+            ${t.by_source.uploaded || t.by_source.pasted ? `<button id="t-clear-uploaded">Take out the uploaded rows</button>` : ""}</div>
+          <textarea id="t-paste" rows="3" placeholder="Paste JSONL or CSV here"></textarea>
+          <div class="actions-row"><button id="t-paste-go">Add the pasted rows</button><span id="t-paste-status"></span></div></div>
+        ${t.recorded_available ? `<div class="seed-way"><div class="seed-way-head"><span class="badge">2</span><b>Use the task's recorded test split</b></div>
+          <span class="help">The test set recorded with this task, labeled by people. Rows with the same input as a seed are left out.</span>
+          <div class="actions-row">${t.by_source["the task's recorded test split"] ? `<button id="t-clear-recorded">Take it out</button>` : `<button id="t-recorded">Use it</button>`}
+            <span id="t-recorded-status" class="muted"></span></div></div>` : ""}
+        <div class="seed-way"><div class="seed-way-head"><span class="badge">${t.recorded_available ? 3 : 2}</span><b>Write inputs with a model, and label them yourself</b></div>
+          <span class="help">The model writes inputs from your task and seeds; you label each, without its asked for label or any teacher's vote.
+            A model from another family than the teachers keeps the test independent of the training data's style. Each runs on its own GPU.</span>
+          <div class="actions-row"><select id="t-writer">${writerOpts}</select><button id="t-writer-start">Start it</button>
+            <label>Rows <input type="number" id="t-n" min="1" max="300" step="1" value="20" style="width:70px"> <span class="muted">(1 to 300)</span></label>
+            <button class="primary" id="t-write">Write</button>
+            ${t.written.length ? `<button id="t-clear-written">Take out the written rows</button>` : ""}<span id="t-write-status" class="muted"></span></div>
+          <div id="t-job">${jobHtml(s.job, "test")}</div></div>
+      </div></details>`}`;
+  const after = async (status, r) => { await refreshTest(); api(runUrl("/test/refresh"), {}).catch(() => {}); if (status && $(status)) $(status).innerHTML = r ? refusedHtml(r) : ""; };
+  for (const card of box.querySelectorAll(".example[data-id]")) {
+    const id = card.dataset.id;
+    for (const b of card.querySelectorAll(".tl-label")) b.onclick = async () => {
+      try { await api(idUrl("test/rows", id), { label: b.dataset.v }); await refreshTest(); } catch (e) { alert(e.message); }
+    };
+    card.querySelector(".tl-remove").onclick = async () => {
+      try { await api(idUrl("test/rows", id), { remove: true }); await refreshTest(); } catch (e) { alert(e.message); }
+    };
+  }
+  const removeAll = $("t-remove-all");
+  if (removeAll) removeAll.onclick = async () => {
+    const msg = frozen
+      ? `Remove all ${t.rows} test rows? This run has scores on them; the scores are moved aside (kept on disk, not shown), and every system must be run again on the new test set.`
+      : `Remove all ${t.rows} test rows?`;
+    if (!confirm(msg)) return;
+    try {
+      const r = await api(runUrl("/test/remove_all"), {});
+      await refreshTest();
+      if (typeof drawEvalJobs === "function") { drawEvalJobs(); drawEvalTable(); }
+      if (r.set_aside) alert(`The earlier scores are in the run's ${r.set_aside}.`);
+    } catch (e) { alert(e.message); }
+  };
+  if (frozen) return;
+  $("t-add").ontoggle = () => { testAddOpen = $("t-add").open; };
+  const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
+  on("t-recorded", async () => {
+    $("t-recorded").disabled = true; $("t-recorded-status").textContent = "Copying…";
+    try { const r = await api(runUrl("/test/recorded"), {}); await after(null); $("t-recorded-status").textContent = `${r.added} rows added.`; }
+    catch (e) { $("t-recorded-status").className = "problems"; $("t-recorded-status").textContent = e.message; }
+  });
+  for (const which of ["recorded", "uploaded", "written"]) on(`t-clear-${which}`, async () => {
+    if (!confirm("Take these rows out of the test set?")) return;
+    try { await api(runUrl("/test/clear"), { which }); await refreshTest(); } catch (e) { alert(e.message); }
+  });
+  $("t-file").onchange = async () => {
+    const f = $("t-file").files[0]; if (!f) return;
+    try { const r = await api(runUrl("/test"), { text: await f.text(), filename: f.name, source: "uploaded" }); await after("t-paste-status", r); }
+    catch (e) { $("t-paste-status").innerHTML = `<span class="problems">${esc(e.message)}</span>`; }
+  };
+  on("t-paste-go", async () => {
+    const text = $("t-paste").value; if (!text.trim()) return;
+    try { const r = await api(runUrl("/test"), { text, source: "pasted" }); await after("t-paste-status", r); }
+    catch (e) { $("t-paste-status").innerHTML = `<span class="problems">${esc(e.message)}</span>`; }
+  });
+  const writer = () => testWriters.find((m) => m.model === $("t-writer").value);
+  const showWriter = () => {
+    const m = writer(); if (!m) return;
+    const st = m.status.state;
+    $("t-writer-start").hidden = ["pending", "starting", "ready"].includes(st);
+    $("t-write-status").textContent = st === "ready" ? "" : st === "stopped" || st === "failed" ? "Start it first; it loads in 4 to 6 minutes once it has a GPU." : describe(m.status);
+  };
+  $("t-writer").onchange = showWriter; showWriter();
+  on("t-writer-start", async () => {
+    $("t-writer-start").disabled = true;
+    try { await api("/api/test_writers/start", { model: $("t-writer").value }); } catch (e) { alert(e.message); }
+    drawTest();
+  });
+  on("t-write", async () => {
+    if (!countOk("t-n")) return;
+    try {
+      await api(runUrl("/test/write"), { model: $("t-writer").value, n: +$("t-n").value, seed: Math.floor(Math.random() * 1e6) });
+      loopSummary.job = { running: true, kind: "write the test set" }; setJobButtons(); pollJob();
+    } catch (e) { $("t-write-status").className = "problems"; $("t-write-status").textContent = e.message; }
+  });
+  setJobButtons();
+  // While the chosen writer is queued or loading, check again.
+  const m = writer();
+  if (m && ["pending", "starting"].includes(m.status.state)) setTimeout(() => { if (current === "evaluate" && $("g-test") === box) drawTest(); }, 10000);
+}
+
+// ---- Generated rows ---------------------------------------------------------------------------
+let rowCounts = null;
+
+async function loadRows(all) {
+  const since = all || !loopRows.length ? 0 : loopRows[loopRows.length - 1].seq + 1;
+  const r = await api(runUrl(`/rows?since=${since}`));
+  loopRows = all || !loopRows.length ? r.rows : loopRows.concat(r.rows.filter((x) => !loopRows.some((y) => y.id === x.id)));
+  rowCounts = r.counts;
+}
+
+const STATE_TITLES = { pending: "waiting for you", good: "good", relabeled: "relabeled", edited: "edited", removed: "removed",
+                       accepted: "accepted", dropped: "dropped" };
+const FLAG_TITLES = { no_majority: "no majority", exact_duplicate: "exact duplicate", near_duplicate: "near duplicate",
+                      close_to_test: "too close to a test row" };
+
+function drawRows() {
+  const box = $("g-rows"); if (!box) return;
+  const s = loopSummary, c = rowCounts || { total: 0, by_mode: {} };
+  // The writers of the rows so far, with counts, for the writer filter; it narrows any list.
+  const writerCounts = {};
+  for (const r of loopRows) if (r.writer) writerCounts[r.writer] = (writerCounts[r.writer] || 0) + 1;
+  if (rowWriter && !writerCounts[rowWriter]) rowWriter = "";
+  const matching = rowFilter === null ? [] : loopRows.filter((r) => (!rowWriter || r.writer === rowWriter)
+    && (rowFilter === "all" || (rowFilter === "person" ? ["good", "relabeled", "edited"].includes(r.state) : r.state === rowFilter)));
+  const writerSelect = Object.keys(writerCounts).length > 1 ? `<label class="muted">written by <select id="rw-writer">
+      <option value="">any teacher</option>${Object.entries(writerCounts).sort().map(([w, n]) => `<option value="${esc(w)}"${rowWriter === w ? " selected" : ""}>${esc(short(w))} (${n})</option>`).join("")}</select></label>` : "";
+  const pages = Math.max(1, Math.ceil(matching.length / ROWS_PER_PAGE));
+  rowPage = Math.min(rowPage, pages - 1);
+  const shown = matching.slice(rowPage * ROWS_PER_PAGE, (rowPage + 1) * ROWS_PER_PAGE);
+  const pager = (where) => matching.length > ROWS_PER_PAGE ? `<div class="pager" data-where="${where}">
+      <button class="rw-page" data-p="0"${rowPage === 0 ? " disabled" : ""}>First</button>
+      <button class="rw-page" data-p="${rowPage - 1}"${rowPage === 0 ? " disabled" : ""}>Previous</button>
+      <span class="muted">Page ${rowPage + 1} of ${pages} · rows ${rowPage * ROWS_PER_PAGE + 1} to ${Math.min(matching.length, (rowPage + 1) * ROWS_PER_PAGE)} of ${matching.length}</span>
+      <button class="rw-page" data-p="${rowPage + 1}"${rowPage >= pages - 1 ? " disabled" : ""}>Next</button>
+      <button class="rw-page" data-p="${pages - 1}"${rowPage >= pages - 1 ? " disabled" : ""}>Last</button></div>` : "";
+  const accepted = Object.entries(c.by_mode || {}).filter(([, v]) => v).map(([m, v]) => `${v} by ${m === "trust" ? "trusting the teachers" : m === "problematic" ? "review of problematic rows only" : m}`).join(", ");
+  const filters = [["all", `all ${c.total}`], ["pending", `waiting ${c.pending || 0}`], ["person", `labeled by you ${(c.good || 0) + (c.relabeled || 0) + (c.edited || 0)}`],
+                   ["accepted", `accepted ${c.accepted || 0}`], ["dropped", `dropped ${c.dropped || 0}`], ["removed", `removed ${c.removed || 0}`]];
+  box.innerHTML = `<b style="font-size:13px">Generated rows</b>
+    ${c.total ? `<span class="muted">${c.pending || 0} waiting for you · ${c.good || 0} good · ${c.relabeled || 0} relabeled · ${c.edited || 0} edited · ${c.removed || 0} removed
+      · ${c.accepted || 0} accepted${accepted ? ` (${accepted})` : ""} · ${c.dropped || 0} dropped. Rows you mark good, relabel or edit train with your label;
+      accepted rows train with the teachers' majority; the rest never train.${s.certify ? " Certification has started, so the rows are frozen." : ""}</span>
+      <div class="actions-row">${filters.map(([k, t]) => `<button class="rw-filter${rowFilter === k ? " chosen b-opt" : ""}" data-f="${k}">${esc(t)}</button>`).join("")}
+        ${rowFilter !== null ? `<button class="rw-filter" data-f="">Hide rows</button>` : ""}${writerSelect}</div>
+      ${rowFilter === null ? `<span class="muted">Choose which rows to show; ${c.pending ? `start with "waiting ${c.pending}", the rows that need you.` : "each list shows 10 rows a page."}</span>`
+        : !matching.length ? `<span class="muted">No rows in this list.</span>` : ""}`
+      : `<span class="muted">No rows yet. Generate from the seeds above; each row appears here once all three teachers have labeled it.</span>`}
+    ${pager("top")}<div class="examples">${shown.map((r) => rowCard(r, s)).join("")}</div>${pager("bottom")}`;
+  for (const b of box.querySelectorAll(".rw-filter")) b.onclick = () => { rowFilter = b.dataset.f || null; rowPage = 0; drawRows(); };
+  if ($("rw-writer")) $("rw-writer").onchange = () => {
+    rowWriter = $("rw-writer").value; rowPage = 0;
+    if (rowFilter === null) rowFilter = "all";
+    drawRows();
+  };
+  for (const b of box.querySelectorAll(".rw-page")) b.onclick = () => {
+    rowPage = +b.dataset.p; drawRows();
+    if (b.closest(".pager").dataset.where === "bottom") box.scrollIntoView({ block: "start" });
+  };
+  wireRows(box);
+}
+
+function rowCard(r, s) {
+  const editing = editingRows.has(r.id);
+  const shown = inputHtml(r, s.render === "fields" ? s.fields : null);
+  const label = r.label || r.majority;
+  const why = [];
+  if (!r.unanimous) why.push(r.majority ? "the teachers split" : "the teachers have no majority");
+  for (const f of r.flags || []) why.push(FLAG_TITLES[f] || f);
+  const keys = s.labels.map((n) => `<button class="rw-label b-opt${r.label === n && ["relabeled", "edited", "good"].includes(r.state) ? " chosen" : ""}" data-v="${esc(n)}" title="${esc(s.definitions[n])}">${s.keys[n] ? `<kbd>${esc(s.keys[n].toUpperCase())}</kbd> ` : ""}${esc(n)}</button>`).join("");
+  return `<div class="example rw-row state-${r.state}" data-id="${esc(r.id)}" tabindex="0">
+    <div class="head"><span class="badge">${r.seq + 1}</span>
+      <span class="state">${esc(STATE_TITLES[r.state] || r.state)}</span>
+      <span class="muted">majority <b>${esc(r.majority || "none")}</b>${["good", "relabeled", "edited"].includes(r.state) ? `, your label <b>${esc(r.label)}</b>` : ""}
+        · ${shown.summary} · written by ${esc(short(r.writer))}, asked for ${esc(r.target)}${r.edited ? " · edited by you" : ""}</span>
+      ${why.length ? `<span class="problems" style="font-size:13px">${esc(why.join("; "))}</span>` : ""}</div>
+    <div class="votes">${votesHtml(r.votes, r.majority)}</div>
+    ${editing ? `<div class="form">${inputEditor(r, "rw")}
+        <div class="actions-row">Label ${seedLabelSelect("rw-edit-label", r.id, label)}<button class="rw-save primary">Save the edit</button>
+          <button class="rw-cancel">Cancel</button><span class="rw-status problems"></span></div></div>` : shown.html}
+    ${s.certify ? "" : `<div class="b-choices">
+      <button class="rw-good b-opt${r.state === "good" ? " chosen" : ""}" ${r.majority ? "" : "disabled"} title="The majority label is right"><kbd>G</kbd> Good</button>
+      <span class="muted" style="align-self:center">or the label is</span> ${keys}
+      <button class="rw-edit b-opt">Edit content</button>
+      <button class="rw-remove b-opt${r.state === "removed" ? " chosen" : ""}" title="This row should not train"><kbd>Del</kbd> Remove</button>
+      ${r.by === "person" ? `<button class="rw-restore b-opt" title="Back to the state its mode gave it">Undo</button>` : ""}</div>
+    <div class="b-notes"><input type="text" class="rw-rule" placeholder="A rule that settles rows like this one, added to the label's definition when you relabel (optional)"></div>`}
+    <span class="rw-msg muted"></span></div>`;
+}
+
+function wireRows(box) {
+  const act = async (card, body) => {
+    const id = card.dataset.id, rule = card.querySelector(".rw-rule");
+    if (rule && rule.value.trim() && body.action !== "remove" && body.action !== "restore") body.rule = rule.value.trim();
+    try {
+      const r = await api(idUrl("rows", id), body);
+      const i = loopRows.findIndex((x) => x.id === id);
+      if (i >= 0) loopRows[i] = { ...loopRows[i], ...r.row, ...(r.row.input || {}), edited: !!r.row.input };
+      rowCounts = r.counts; loopSummary.agreement = r.agreement;
+      editingRows.delete(id);
+      const next = card.nextElementSibling;
+      drawRows(); drawAgreement(r.agreement);
+      if (r.rules_added && r.rules_added.length) offerRelabel(r.rules_added);
+      const again = next && $("g-rows").querySelector(`.rw-row[data-id="${CSS.escape(next.dataset.id)}"]`);
+      if (again && body.action !== "edit") again.focus();
+    } catch (e) { const m = card.querySelector(".rw-msg"); m.className = "rw-msg problems"; m.textContent = e.message; }
+  };
+  for (const card of box.querySelectorAll(".rw-row")) {
+    const on = (cls, fn) => { const b = card.querySelector(cls); if (b) b.onclick = fn; };
+    on(".rw-good", () => act(card, { action: "good" }));
+    on(".rw-remove", () => act(card, { action: "remove" }));
+    on(".rw-restore", () => act(card, { action: "restore" }));
+    on(".rw-edit", () => { editingRows.add(card.dataset.id); drawRows(); });
+    on(".rw-cancel", () => { editingRows.delete(card.dataset.id); drawRows(); });
+    on(".rw-save", () => act(card, { action: "edit", input: readInput(card, "rw"), label: card.querySelector(".rw-edit-label").value }));
+    if (!card.querySelector(".rw-good")) continue;
+    for (const b of card.querySelectorAll(".rw-label")) b.onclick = () => {
+      const r = loopRows.find((x) => x.id === card.dataset.id);
+      act(card, b.dataset.v === r.majority && !(card.querySelector(".rw-rule").value.trim()) && r.state !== "edited" ? { action: "good" } : { action: "relabel", label: b.dataset.v });
+    };
+    card.onkeydown = (e) => {
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+      const k = e.key.toLowerCase();
+      const label = Object.entries(loopSummary.keys).find(([, key]) => key === k);
+      if (k === "g") { e.preventDefault(); card.querySelector(".rw-good").click(); }
+      else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); card.querySelector(".rw-remove").click(); }
+      else if (label) { e.preventDefault(); card.querySelector(`.rw-label[data-v="${label[0]}"]`).click(); }
+    };
+  }
+}
+
+function offerRelabel(added) {
+  const text = added.map((r) => `${r.label}: ${r.rule}`).join("\n");
+  if (confirm(`Added to the definition:\n${text}\n\nRelabel every generated row and seed with the new definition now? Rows you acted on keep your label.`)) startJob("/relabel");
+  else drawLoop();
+}
+
+// ---- Certification, optional, before training ---------------------------------------------------
+function drawCertify() {
+  const box = $("g-certify"); if (!box) return;
+  const s = loopSummary;
+  const table = s.certify ? `<table class="tbl"><tr><th>stratum</th><th>rows</th><th>labeled</th><th>errors</th><th>decision</th></tr>
+      ${Object.entries(s.certify).map(([k, v]) => `<tr><td>${esc(k.replace("unanimous:", "all three said "))}</td><td>${v.rows}</td><td>${v.labeled}</td><td>${v.errors}</td><td><b>${esc(v.decision)}</b></td></tr>`).join("")}</table>` : "";
+  const open = s.certify && Object.values(s.certify).some((v) => v.decision === "open");
+  box.innerHTML = `<b style="font-size:13px">Certify the teachers' labels (optional)</b>
+    <span class="help">Before training, a sequential test can check the labels of the rows the teachers agreed on: you label 5 random rows of each
+      label at a time, without seeing the teachers' labels, until each is accepted (it trains on the teachers' labels) or rejected (it does not).
+      Rows you labeled yourself always train; rows the teachers split on are left out. Starting freezes this run: its definition, seeds and rows.</span>
+    ${table}
+    <div class="actions-row">${!s.certify ? `<button id="ct-go">Start certification</button>` : open || s.certify_open ? `<button id="ct-go">${s.certify_open ? "Open the batch" : "Certify 5 more of each open stratum"}</button>` : `<span class="saved">Every stratum is decided.</span>`}</div>
+    <div id="ct-batch"></div>`;
+  const go = $("ct-go");
+  if (go) go.onclick = async () => {
+    if (!s.certify && !confirm("Certification freezes this run: its definition, seeds and generated rows. Continue?")) return;
+    try { certBatch = await api(runUrl("/certify"), {}); certAnswers = { ...(certBatch.answers || {}) }; drawCertBatch(); }
+    catch (e) { alert(e.message); }
+  };
+  if (certBatch) drawCertBatch();
+}
+
+function drawCertBatch() {
+  const b = certBatch, box = $("ct-batch"); if (!b || !box) return;
+  box.innerHTML = `<p class="muted">${esc(b.ask)}</p><div class="examples">${b.rows.map((r, i) => {
+      const shown = inputHtml(r, b.render === "fields" ? b.fields : null), a = certAnswers[r.id] || {};
+      return `<div class="example"><div class="head"><span class="badge">${i + 1}</span><span class="muted">${shown.summary}</span></div>${shown.html}
+        <div class="b-choices">${b.options.map((o) => `<button class="b-opt ct-opt${a.label === o.name ? " chosen" : ""}${o.other ? " other" : ""}" data-id="${esc(r.id)}" data-v="${esc(o.name)}" title="${esc(o.def)}">${esc(o.name.replace(/_/g, " "))}</button>`).join("")}</div></div>`;
+    }).join("")}</div>
+    <div class="actions-row"><button class="primary" id="ct-submit">Submit</button><span id="ct-status" class="muted"></span></div>`;
+  const count = () => { const n = b.rows.filter((r) => (certAnswers[r.id] || {}).label).length; $("ct-status").textContent = `${n} of ${b.rows.length} answered.`; $("ct-submit").disabled = !n; };
+  for (const btn of box.querySelectorAll(".ct-opt")) btn.onclick = () => {
+    certAnswers[btn.dataset.id] = { label: btn.dataset.v };
+    for (const o of btn.parentElement.querySelectorAll(".ct-opt")) o.classList.toggle("chosen", o === btn);
+    count();
+  };
+  $("ct-submit").onclick = async () => {
+    const answers = Object.fromEntries(Object.entries(certAnswers).filter(([id, a]) => a.label && b.rows.some((r) => r.id === id)));
+    try {
+      const r = await api(runUrl("/certify/answers"), { answers });
+      if (r.problems && r.problems.length) { $("ct-status").className = "problems"; $("ct-status").textContent = r.problems.join("; "); return; }
+      certBatch = null; certAnswers = {};
+      await drawLoop();
+    } catch (e) { $("ct-status").className = "problems"; $("ct-status").textContent = e.message; }
+  };
+  count();
+}
+
+// ---- Describe the task ------------------------------------------------------------------------
+// The person picks an example flow (demo/flows/, or one they saved), edits the task and its
+// labels, checks the examples, and saves it under a name. The flow being edited is kept here.
+let flow = null;
+
+const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+async function renderTask() {
+  const list = await api("/api/flows");
+  $("view").innerHTML = `<h2>Describe the task</h2>
+    <p>Start from an example, then say in your own words what the model should decide and what each label means.
+       The examples show what one input looks like.</p>
+    <div class="flows" id="flows"></div><div id="editor"></div>`;
+  $("flows").innerHTML = list.map((f) => `<button class="flow-card" data-name="${esc(f.name)}">
+      <span class="tag">${f.origin === "builtin" ? "example" : "saved"}</span><b>${esc(f.title)}</b>
+      <span>${esc(f.summary)}</span><br><span>${f.examples} examples</span></button>`).join("")
+    + `<button class="flow-card" data-name=""><span class="tag">new</span><b>Blank task</b><span>Start from nothing</span></button>`;
+  for (const b of $("flows").querySelectorAll(".flow-card")) b.onclick = () => openFlow(b.dataset.name);
+  if (flow) { markChosen(flow.name); drawEditor(); }
+  else if (list.length) openFlow(list[0].name);
+}
+
+function markChosen(name) {
+  for (const b of $("flows").querySelectorAll(".flow-card")) b.classList.toggle("chosen", b.dataset.name === (name || ""));
+}
+
+async function openFlow(name) {
+  samples = [];
+  flow = name ? await api("/api/flows/" + encodeURIComponent(name)) : {
+    name: "", title: "", summary: "", examples: [],
+    contract: { name: "", output_type: "classification", description: "", instruction: "",
+                input: { fields: ["messages"], render: "conversation" },
+                labels: [{ name: "", definition: "", key: "" }, { name: "", definition: "", key: "" }],
+                adapter_output: "label", parameters: { temperature: 0.0, max_completion_tokens: 8 } } };
+  markChosen(name);
+  drawEditor();
+}
+
+function drawEditor() {
+  const c = flow.contract;
+  $("editor").innerHTML = `<div class="form">
+      <label class="field">Title<input type="text" id="f-title" value="${esc(flow.title)}"></label>
+      <span class="help">The header's teacher can suggest clearer wording for the description, the instruction and each definition, and a rule
+        for a sample it labeled differently from the label asked for. It only proposes: nothing changes until you accept, and wording you
+        accept from it is recorded with the task, so a run says which of its definitions a teacher drafted.</span>
+      <div><label class="field">What should the model decide?${draftedNote("description")}
+        <span class="help">Shown to the teachers who write and label training data, and to you when you annotate.</span>
+        <textarea id="f-desc" rows="3">${esc(c.description)}</textarea></label>
+        <div class="w-under">${suggestButton("description")}</div>
+        <div id="w-description"></div></div>
+      <div><label class="field">Instruction${draftedNote("instruction")}
+        <span class="help">The instruction every prompt carries before the input: the prompted baseline, the teachers, and the adapter's training rows.</span>
+        <textarea id="f-inst" rows="3">${esc(c.instruction)}</textarea></label>
+        <div class="w-under">${suggestButton("instruction")}</div>
+        <div id="w-instruction"></div></div>
+      <div class="field"><b style="font-size:13px">Labels</b>
+        <span class="help">A name (lower case, digits, underscores), what it means, and a one key shortcut for annotation.</span>
+        <div class="labels" id="f-labels"></div>
+        <p><button id="f-addlabel">Add a label</button></p></div>
+      <div class="field panel"><b style="font-size:13px">Check the description: generate sample training data</b>
+        <span class="help">Before the Generate step, check that the description and labels say what you mean. The teacher in
+          the header writes a few training inputs the way the teachers will, then labels each one without seeing which label was
+          asked for. Where the label it gives differs from the one requested, the description or a definition is probably unclear:
+          edit them and try again. <b>These samples are only a check, not the training data or the seeds</b>; seeds are added in
+          Generate and annotate.</span>
+        <label class="field" style="font-weight:400">A note for the writer (optional)
+          <input type="text" id="s-note" placeholder="for example: questions about cooking, documents from recipe sites"></label>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <button class="primary" id="s-go">Generate samples</button>
+          <label>How many <select id="s-n"><option>2</option><option selected>4</option><option>6</option></select></label>
+          <label title="Let the writer think first; slower"><input type="checkbox" id="s-think"> Writer thinks</label>
+          <span id="s-status" class="muted"></span></div>
+        <details id="s-prompts" style="margin-top:4px"><summary class="muted" style="font-size:13px">The prompts the teacher receives, for the task as described now</summary>
+          <div class="fields" id="s-prompts-body" style="margin-top:6px"><span class="muted">Open to see them.</span></div></details>
+        <div class="examples" id="s-out"></div></div>
+      <div class="field"><b style="font-size:13px">Examples</b>
+        <span class="help">${flow.examples.length ? `This task comes with ${flow.examples.length} labeled example${flow.examples.length === 1 ? "" : "s"}. ` : ""}A new run
+          in Generate and annotate starts its seed box with ${flow.examples.length ? "them" : "the task's examples"}, where you see every seed, change or remove it,
+          and add your own (upload, paste, write, or generate with the header's teacher).</span></div>
+      <div class="controls" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <label class="field" style="display:flex;gap:6px;align-items:center;font-weight:400">Save as
+          <input type="text" id="f-name" style="width:220px" value="${esc(flow.origin === "saved" ? flow.name : (flow.name ? flow.name + "-mine" : ""))}"></label>
+        <button class="primary" id="f-save">Save</button>
+        <span id="f-status"></span></div></div>`;
+  drawLabels(); drawSamples();
+  wireSuggest($("editor"));
+  $("s-go").onclick = generateSamples;
+  restoreWriterFields();
+  // The prompts, read when the fold is opened, and again on each edit while it is open.
+  $("s-prompts").ontoggle = () => { if ($("s-prompts").open) drawSamplePrompts(); };
+  // An edit anywhere in the task's form, or to the note, redraws the prompts when they are open.
+  let promptTimer = null;
+  $("view").addEventListener("input", (e) => {
+    if (!$("s-prompts") || !$("s-prompts").open || e.target.closest("#s-prompts")) return;
+    clearTimeout(promptTimer); promptTimer = setTimeout(drawSamplePrompts, 600);
+  });
+  $("f-addlabel").onclick = () => { readForm(); c.labels.push({ name: "", definition: "", key: "" }); drawLabels(); };
+  $("f-save").onclick = saveFlow;
+}
+
+function drawLabels() {
+  const c = flow.contract;
+  $("f-labels").innerHTML = c.labels.map((l, i) => `<div class="label-row" data-i="${i}">
+      <input type="text" class="l-name" placeholder="name" value="${esc(l.name)}">
+      <div><textarea class="l-def" rows="2" placeholder="what this label means">${esc(l.definition)}</textarea>
+        <div class="w-under">${l.name ? suggestButton("definition:" + l.name) + draftedNote("definition:" + l.name) : ""}</div>
+        <div id="w-definition:${esc(l.name)}"></div></div>
+      <input type="text" class="key l-key" maxlength="1" placeholder="key" value="${esc(l.key)}">
+      <button class="l-del" title="Remove this label">✕</button></div>`).join("");
+  wireSuggest($("f-labels"));
+  for (const b of $("f-labels").querySelectorAll(".l-del"))
+    b.onclick = () => { readForm(); c.labels.splice(+b.parentElement.dataset.i, 1); drawLabels(); };
+  for (const inp of $("f-labels").querySelectorAll(".l-name")) inp.onchange = () => { readForm(); };
+}
+
+// One input, as the annotation pages show it: documents first (collapsed, numbered), then the
+// conversation, with the last user turn marked as the question.
+// One row's input. A conversation row (``messages``) shows its documents, then the turns; a row of
+// named fields (a contract rendered as ``fields``) shows each field as a labeled block. ``fields``
+// names them; without it, every string field of the row other than its id and label.
+function inputHtml(row, fields) {
+  if (!row.messages) {
+    const names = fields || Object.keys(row).filter((k) => typeof row[k] === "string" && !["id", "label", "source"].includes(k));
+    const title = (f) => f.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+    const blocks = names.map((f) => `<div class="field-block"><span class="who">${esc(title(f))}</span><div>${esc(row[f] == null ? "" : row[f])}</div></div>`).join("");
+    const chars = names.reduce((n, f) => n + String(row[f] || "").length, 0);
+    return { html: `<div class="fields">${blocks}</div>`, summary: `${names.length} field${names.length === 1 ? "" : "s"}, ${chars} characters` };
+  }
+  const messages = row.messages;
+  const docs = (messages.find((m) => m.role === "documents") || { content: [] }).content || [];
+  const turns = messages.filter((m) => m.role !== "documents");
+  const lastUser = turns.map((m) => m.role).lastIndexOf("user");
+  // Collapsed, a document shows its number and its first 110 characters; open, only its number,
+  // with the whole text below, so its start is not shown twice.
+  const docHtml = docs.length ? docs.map((d, k) => `<details class="doc"><summary><span class="n">[${k + 1}]</span><span class="preview">${esc(d.length > 110 ? d.slice(0, 110) + "…" : d)}</span></summary><div class="full">${esc(d)}</div></details>`).join("")
+                              : `<div class="doc">No documents.</div>`;
+  const turnHtml = turns.map((m, k) => `<div class="turn ${m.role === "user" ? "user" : "assistant"}${k === lastUser ? " question" : ""}">
+      <span class="who">${m.role === "user" ? (k === lastUser ? "User · question" : "User") : "Assistant"}</span><div>${esc(m.content)}</div></div>`).join("");
+  const toggle = docs.length > 1 ? `<button class="docs-toggle">Expand all documents</button>` : "";
+  return { html: `<div class="docs">${toggle}${docHtml}</div><div class="log">${turnHtml}</div>`,
+           summary: `${docs.length ? `${docs.length} document${docs.length === 1 ? "" : "s"}` : "no documents"}, ${turns.length} turn${turns.length === 1 ? "" : "s"}` };
+}
+
+// The flow's input fields for a fields contract; null for a conversation, which inputHtml reads itself.
+function flowFields() {
+  const input = (flow && flow.contract && flow.contract.input) || {};
+  return input.render === "fields" ? input.fields : null;
+}
+
+function labelOptions(selected) {
+  return flow.contract.labels.map((l) => l.name).filter(Boolean)
+    .map((n) => `<option ${n === selected ? "selected" : ""}>${esc(n)}</option>`).join("");
+}
+
+// Every text box fits its text: on typing, and after a view is drawn (fitAll), with a cap so a long
+// conversation scrolls inside its box rather than pushing the page down.
+function fit(t) {
+  t.style.height = "auto";
+  t.style.height = Math.min(t.scrollHeight + 2, 600) + "px";
+}
+function fitAll(root) { (root || document).querySelectorAll("textarea").forEach(fit); }
+document.addEventListener("input", (e) => { if (e.target.tagName === "TEXTAREA") fit(e.target); });
+// Refit only when the view is redrawn with new boxes, not on every streamed token of a reply.
+let fitPending = false;
+new MutationObserver((records) => {
+  if (fitPending || !records.some((r) => [...r.addedNodes].some((n) => n.nodeType === 1 && (n.tagName === "TEXTAREA" || (n.querySelector && n.querySelector("textarea")))))) return;
+  fitPending = true;
+  requestAnimationFrame(() => { fitPending = false; fitAll($("view")); });
+}).observe($("view"), { childList: true, subtree: true });
+document.addEventListener("toggle", (e) => { if (e.target.tagName === "DETAILS") fitAll(e.target); }, true);
+window.addEventListener("resize", () => fitAll());
+
+// Expand or collapse every document of one input; the label follows the documents' state.
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".docs-toggle"); if (!b) return;
+  const docs = [...b.parentElement.querySelectorAll("details.doc")];
+  const open = !docs.every((d) => d.open);
+  docs.forEach((d) => { d.open = open; });
+  b.textContent = open ? "Collapse all documents" : "Expand all documents";
+});
+document.addEventListener("toggle", (e) => {
+  if (!e.target.matches || !e.target.matches("details.doc")) return;
+  const box = e.target.parentElement, b = box.querySelector(".docs-toggle"); if (!b) return;
+  b.textContent = [...box.querySelectorAll("details.doc")].every((d) => d.open) ? "Collapse all documents" : "Expand all documents";
+}, true);
+
+// Samples are kept with the flow being edited until it is saved or another is opened.
+let samples = [];
+
+function drawSamples() {
+  const out = $("s-out"); if (!out) return;
+  out.innerHTML = samples.map((s, i) => {
+    if (!s.row) return `<div class="example"><div class="head"><span class="badge">${i + 1}</span>
+        <span class="problems">${esc(s.error || "no input")}</span></div><pre class="muted" style="white-space:pre-wrap">${esc(s.raw || "")}</pre></div>`;
+    const shown = inputHtml(s.row, flowFields());
+    const agree = s.label === s.target;
+    return `<div class="example" data-i="${i}"><div class="head"><span class="badge">${i + 1}</span>
+        <span>asked for <b>${esc(s.target)}</b>, labeled <b class="${agree ? "saved" : "problems"}">${esc(s.label || "?")}</b></span>
+        <span class="muted">${shown.summary} · ${esc(s.style)}, ${esc(s.difficulty)}</span>
+        </div>${shown.html}
+        ${agree || !s.label ? "" : `<div class="w-under"><button class="w-rule w-suggest" data-i="${i}"${teacherReady() ? "" : ` disabled title="Start the teacher at the top right first"`}>Suggest a rule</button>
+          <span class="muted" style="font-size:12px">The teacher wrote this for ${esc(s.target)} but labeled it ${esc(s.label)}, so the definitions leave inputs like it unclear.
+            It proposes one sentence that settles them, added to a label's definition if you accept.</span></div>`}
+        <div class="w-rule-box" id="w-rule-${i}"></div></div>`;
+  }).join("");
+  for (const b of out.querySelectorAll(".w-rule")) b.onclick = () => suggestRule(+b.dataset.i);
+}
+
+// ---- Wording suggestions from the header's teacher (serve/wording.py) ---------------------------
+// A proposal is shown under its field with Accept, Edit and Dismiss; the field is never changed until
+// the person accepts. An accepted field is recorded in flow.wording as teacher drafted.
+function teacherReady() { return backendState === "ready"; }
+
+function suggestButton(field) {
+  return `<button class="w-suggest" data-field="${esc(field)}"${teacherReady() ? "" : ` disabled title="Start the teacher at the top right first"`}>Suggest wording</button>`;
+}
+
+function draftedNote(field) {
+  return flow && flow.wording && flow.wording[field] === "teacher" ? ` <span class="w-drafted">(teacher drafted, accepted by you)</span>` : "";
+}
+
+function wireSuggest(root) {
+  for (const b of root.querySelectorAll(".w-suggest[data-field]")) b.onclick = (e) => { e.preventDefault(); suggestWording(b.dataset.field); };
+}
+
+function fieldInput(field) {
+  if (field === "description") return $("f-desc");
+  if (field === "instruction") return $("f-inst");
+  const name = field.slice("definition:".length);
+  const row = [...$("f-labels").querySelectorAll(".label-row")].find((r) => r.querySelector(".l-name").value.trim() === name);
+  return row ? row.querySelector(".l-def") : null;
+}
+
+function markDrafted(field) {
+  flow.wording = Object.assign({}, flow.wording || {}, { [field]: "teacher" });
+}
+
+async function suggestWording(field) {
+  const box = document.getElementById("w-" + field); if (!box) return;
+  readForm();
+  box.innerHTML = `<div class="w-box muted">Asking the teacher…</div>`;
+  let r;
+  try { r = await api("/api/flows/wording", { flow, field }); }
+  catch (e) { box.innerHTML = `<div class="w-box problems">${esc(e.message)}</div>`; return; }
+  box.innerHTML = `<div class="w-box"><span class="muted">Suggested by ${esc(short(r.model))}; it keeps the meaning and only changes the wording:</span>
+      <div class="w-text">${esc(r.suggested)}</div>
+      <div class="actions-row"><button class="primary w-accept">Accept</button><button class="w-edit">Edit</button><button class="w-dismiss">Dismiss</button></div></div>`;
+  const apply = () => { const inp = fieldInput(field); if (inp) inp.value = r.suggested; markDrafted(field); };
+  box.querySelector(".w-accept").onclick = () => { apply(); box.innerHTML = ""; readForm(); drawEditor(); };
+  // Edit: the proposal goes into the field for the person to change; it counts as teacher drafted.
+  box.querySelector(".w-edit").onclick = () => { apply(); box.innerHTML = ""; const inp = fieldInput(field); if (inp) inp.focus(); };
+  box.querySelector(".w-dismiss").onclick = () => { box.innerHTML = ""; };
+}
+
+async function suggestRule(i) {
+  const s = samples[i], box = $("w-rule-" + i); if (!s || !box) return;
+  readForm();
+  box.innerHTML = `<div class="w-box muted">Asking the teacher…</div>`;
+  let r;
+  try { r = await api("/api/flows/wording/rule", { flow, sample: { row: s.row, target: s.target, label: s.label } }); }
+  catch (e) { box.innerHTML = `<div class="w-box problems">${esc(e.message)}</div>`; return; }
+  box.innerHTML = `<div class="w-box"><span class="muted">${esc(short(r.model))} suggests a rule for <b>${esc(r.label)}</b>, added to that label's definition:</span>
+      <div class="w-text">${esc(r.rule)}</div>
+      <div class="actions-row"><button class="primary w-accept">Add to ${esc(r.label)}</button><button class="w-dismiss">Dismiss</button></div></div>`;
+  box.querySelector(".w-accept").onclick = () => {
+    const label = flow.contract.labels.find((l) => l.name === r.label);
+    if (label) {
+      const def = (label.definition || "").trim();
+      const rule = /[.!?]$/.test(r.rule.trim()) ? r.rule.trim() : r.rule.trim() + ".";
+      label.definition = def ? `${def}${/[.!?]$/.test(def) ? "" : "."} ${rule}` : rule;
+      markDrafted("definition:" + r.label);
+    }
+    box.innerHTML = ""; drawEditor();
+  };
+  box.querySelector(".w-dismiss").onclick = () => { box.innerHTML = ""; };
+}
+
+// The writing and labeling prompts a sample sends, built by the server from the form as it is now,
+// shown as Evaluate shows a prompt: one block per message, in the teachers' own words.
+async function drawSamplePrompts() {
+  const body = $("s-prompts-body"); if (!body) return;
+  readForm();
+  let r;
+  try { r = await api("/api/flows/samples/prompts", { flow, note: $("s-note").value }); }
+  catch (e) { body.innerHTML = `<span class="problems">${esc(e.message)}</span>`; return; }
+  const block = (title, help, text) => `<div class="field-block"><span class="who">${esc(title)}</span>
+    <span class="help">${help}</span><div style="white-space:pre-wrap;max-height:260px;overflow:auto;font-size:13px">${esc(text)}</div></div>`;
+  const ex = (flow.examples || []).length;
+  body.innerHTML = block("1. writing a sample", `One request per sample; this one asks for a <b>${esc(r.target)}</b> row. Each request draws its label,
+      its style and difficulty, and ${ex ? `up to a few of the task's ${ex} examples` : "no examples, since this task has none (a run's seeds take their place in Generate and annotate)"}
+      (configs/prompts/teacher.yaml, <code>generate</code>).`, r.write)
+    + block("2. labeling it, blind", "The same teacher then labels what it wrote, without the label it was asked for; its answer is limited to the label names (<code>label</code>).", r.label);
+}
+
+async function generateSamples() {
+  readForm();
+  const status = $("s-status");
+  if (backendState !== "ready") { status.className = "problems"; status.textContent = "Start the GPU first (top right)."; return; }
+  $("s-go").disabled = true; status.className = "muted";
+  const stop = ticker(status, "Writing sample training data, then labeling each blind:", "Usually 1 to 2 minutes; longer with thinking on");
+  const started = performance.now();
+  try {
+    const r = await api("/api/flows/samples", { flow, n: +$("s-n").value, note: $("s-note").value,
+                                                thinking: $("s-think").checked, seed: Math.floor(Math.random() * 1e6) }).finally(stop);
+    samples = r.samples.map((s) => ({ ...s, model: r.model })).concat(samples);
+    const bad = r.samples.filter((s) => !s.row).length, off = r.samples.filter((s) => s.row && s.label !== s.target).length;
+    status.textContent = `${r.samples.length} samples from ${r.model} in ${((performance.now() - started) / 1000).toFixed(0)} s`
+      + (off ? `; ${off} labeled differently from what was asked` : "") + (bad ? `; ${bad} not usable` : "") + ".";
+    drawSamples();
+  } catch (e) { status.className = "problems"; status.textContent = e.message; }
+  $("s-go").disabled = false;
+}
+
+function readForm() {
+  const c = flow.contract;
+  flow.title = $("f-title").value.trim();
+  c.description = $("f-desc").value.trim();
+  c.instruction = $("f-inst").value.trim();
+  c.labels = [...$("f-labels").querySelectorAll(".label-row")].map((row) => ({
+    name: row.querySelector(".l-name").value.trim(), definition: row.querySelector(".l-def").value.trim(),
+    key: row.querySelector(".l-key").value.trim().toLowerCase() }));
+  if (!c.name) c.name = ($("f-name").value.trim() || flow.title.toLowerCase()).replace(/[^a-z0-9_]+/g, "_").replace(/^_|_$/g, "");
+}
+
+async function saveFlow() {
+  readForm();
+  const name = $("f-name").value.trim(), status = $("f-status");
+  status.className = ""; status.textContent = "Saving…";
+  try {
+    const r = await fetch("/api/flows/" + encodeURIComponent(name || "_"), { method: "POST",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify(flow) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || r.statusText);
+    status.className = "saved"; status.textContent = "Saved as " + d.name + ".";
+    flow = await api("/api/flows/" + encodeURIComponent(d.name));
+    await renderTask();
+    $("f-status").className = "saved"; $("f-status").textContent = "Saved as " + d.name + ".";
+  } catch (e) { status.className = "problems"; status.textContent = e.message; }
+}
+
+// The conversation so far, as sent to the model: the user's turns and the model's answers. The
+// thinking is shown but not sent back, which is what the chat templates expect.
+let conversation = [];
+// Whether thinking blocks start open; remembered in this browser only.
+let expandThinking = false;
+try { expandThinking = localStorage.getItem("p2a.expandThinking") === "1"; } catch (e) {}
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+
+function userTurn(text) {
+  const t = el("div", "turn user"); t.append(el("span", "who", "You"), el("div", "", text)); return t;
+}
+
+// An assistant turn: a collapsed thinking block (hidden until there is thinking), the answer, a meta line.
+function assistantTurn() {
+  const t = el("div", "turn assistant");
+  const think = el("details", "thinking"); think.hidden = true; think.open = expandThinking;
+  const summary = el("summary", "", "Thinking"); const body = el("div", "body");
+  think.append(summary, body);
+  const answer = el("div", "answer"); const meta = el("div", "meta");
+  t.append(el("span", "who", "Model"), think, answer, meta);
+  return { node: t, think, summary, body, answer, meta };
+}
+
+function setThinking(turn, text, done, seconds) {
+  if (!text) return;
+  turn.think.hidden = false;
+  // While streaming, follow the newest line unless the reader has scrolled up.
+  const b = turn.body, atEnd = b.scrollHeight - b.scrollTop - b.clientHeight < 24;
+  b.textContent = text;
+  if (!done && atEnd) b.scrollTop = b.scrollHeight;
+  const words = text.trim().split(/\s+/).length;
+  turn.summary.textContent = done ? `Thinking (${words} words${seconds ? `, ${seconds.toFixed(1)} s` : ""})` : `Thinking… (${words} words)`;
+}
+
+function describeFinish(turn, finish, usage, seconds) {
+  const parts = [];
+  if (usage) parts.push(`${usage.completion_tokens} tokens`);
+  parts.push(`${seconds.toFixed(1)} s`);
+  if (finish === "length") parts.push("stopped at the token limit");
+  turn.meta.textContent = parts.join(" · ");
+}
+
+function drawConversation() {
+  const log = $("log"); if (!log) return;
+  log.innerHTML = "";
+  for (const m of conversation) {
+    if (m.role === "user") { log.append(userTurn(m.content)); continue; }
+    const t = assistantTurn(); t.answer.textContent = m.content; setThinking(t, m.reasoning, true, m.thinkSeconds);
+    t.meta.textContent = m.meta || ""; log.append(t.node);
+  }
+}
+
+async function send() {
+  const text = $("prompt").value.trim(); if (!text) return;
+  $("send").disabled = true; $("send").dataset.busy = "1";
+  conversation.push({ role: "user", content: text });
+  $("log").append(userTurn(text));
+  $("prompt").value = "";
+  const turn = assistantTurn(); $("log").append(turn.node);
+  turn.node.scrollIntoView({ block: "end", behavior: "smooth" });
+  const body = { messages: conversation.map(({ role, content }) => ({ role, content })),
+                 thinking: $("thinking").checked, max_tokens: +$("maxtok").value };
+  const started = performance.now(); let thinkEnded = null;
+  let reasoning = "", content = "", finish = null, usage = null;
+  try {
+    if ($("stream").checked) {
+      const r = await fetch("/api/chat/stream", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
+      const reader = r.body.getReader(), decoder = new TextDecoder(); let buffer = "";
+      for (;;) {
+        const { value, done } = await reader.read(); if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split("\n\n"); buffer = events.pop();
+        for (const ev of events) {
+          if (!ev.startsWith("data: ")) continue;
+          const d = JSON.parse(ev.slice(6));
+          if (d.error) throw new Error(d.error);
+          if (d.done) { finish = d.finish_reason; usage = d.usage; continue; }
+          if (d.reasoning) { reasoning += d.reasoning; setThinking(turn, reasoning, false); }
+          if (d.content) {
+            if (thinkEnded === null) thinkEnded = performance.now();
+            content += d.content; turn.answer.textContent = content;
+          }
+        }
+      }
+    } else {
+      const r = await api("/api/chat", body);
+      const c = r.choices[0]; reasoning = c.message.reasoning || ""; content = c.message.content || "";
+      finish = c.finish_reason; usage = r.usage;
+      turn.answer.textContent = content;
+    }
+    const seconds = (performance.now() - started) / 1000;
+    const thinkSeconds = thinkEnded ? (thinkEnded - started) / 1000 : null;
+    setThinking(turn, reasoning, true, thinkSeconds);
+    describeFinish(turn, finish, usage, seconds);
+    conversation.push({ role: "assistant", content, reasoning, thinkSeconds, meta: turn.meta.textContent });
+  } catch (e) {
+    turn.answer.textContent = "";
+    turn.meta.textContent = "error: " + e.message; turn.meta.classList.add("error");
+    conversation.pop();
+  }
+  delete $("send").dataset.busy;
+  refresh();
+}
+
+window.onhashchange = () => { current = location.hash.slice(1) || steps[0].id; render(); };
+$("start").onclick = async () => {
+  $("start").disabled = true;
+  await api("/api/backend/start", { model: $("model").value }).catch((e) => alert(e.message));
+  delete $("model").dataset.touched;
+  refresh();
+};
+$("model").onchange = () => { $("model").dataset.touched = "1"; refresh(); };
+$("stop").onclick = async () => {
+  try { await api("/api/backend/stop", {}); }
+  catch (e) {
+    // The header's teacher is also one of the loop's: say so, and stop only on confirmation.
+    if (confirm(e.message + ". Stop it anyway?")) await api("/api/backend/stop", { force: true }).catch((e2) => alert(e2.message));
+  }
+  refresh();
+};
+
+(async () => {
+  mode = await api("/api/mode").catch(() => ({ local: false }));
+  if (mode.local) document.title += " (local)";
+  steps = await api("/api/steps");
+  const models = await api("/api/models");
+  $("model").innerHTML = models.map((m) => `<option value="${m.model}"${m.default ? " selected" : ""}>${m.label}</option>`).join("");
+  window.onhashchange();
+  refresh();
+  setInterval(refresh, 5000);
+  // The loop page's teachers panel, less often: three status calls.
+  setInterval(() => { if (current === "generate") drawTeachers(); }, 10000);
+})();
+</script>
+<script src="/static/compare.js"></script>
+<script src="/static/train.js"></script>
+<script src="/static/evaluate.js"></script>
+</body>
+</html>

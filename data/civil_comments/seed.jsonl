@@ -1,0 +1,16 @@
+{"id": "civil_comments:train:11202", "source_split": "train", "source_row": 11202, "toxicity": 0.8, "label": "toxic"}
+{"id": "civil_comments:train:1127921", "source_split": "train", "source_row": 1127921, "toxicity": 0.0, "label": "civil"}
+{"id": "civil_comments:train:1141409", "source_split": "train", "source_row": 1141409, "toxicity": 0.9, "label": "toxic"}
+{"id": "civil_comments:train:1264684", "source_split": "train", "source_row": 1264684, "toxicity": 0.7959, "label": "toxic"}
+{"id": "civil_comments:train:1268219", "source_split": "train", "source_row": 1268219, "toxicity": 0.7969, "label": "toxic"}
+{"id": "civil_comments:train:1386700", "source_split": "train", "source_row": 1386700, "toxicity": 0.7, "label": "toxic"}
+{"id": "civil_comments:train:1470193", "source_split": "train", "source_row": 1470193, "toxicity": 0.0, "label": "civil"}
+{"id": "civil_comments:train:1541122", "source_split": "train", "source_row": 1541122, "toxicity": 0.0, "label": "civil"}
+{"id": "civil_comments:train:1646451", "source_split": "train", "source_row": 1646451, "toxicity": 0.7429, "label": "toxic"}
+{"id": "civil_comments:train:1679520", "source_split": "train", "source_row": 1679520, "toxicity": 0.0, "label": "civil"}
+{"id": "civil_comments:train:266939", "source_split": "train", "source_row": 266939, "toxicity": 0.0, "label": "civil"}
+{"id": "civil_comments:train:33822", "source_split": "train", "source_row": 33822, "toxicity": 0.7536, "label": "toxic"}
+{"id": "civil_comments:train:391800", "source_split": "train", "source_row": 391800, "toxicity": 0.0, "label": "civil"}
+{"id": "civil_comments:train:70154", "source_split": "train", "source_row": 70154, "toxicity": 0.0, "label": "civil"}
+{"id": "civil_comments:train:912259", "source_split": "train", "source_row": 912259, "toxicity": 0.0, "label": "civil"}
+{"id": "civil_comments:train:942939", "source_split": "train", "source_row": 942939, "toxicity": 0.9483, "label": "toxic"}

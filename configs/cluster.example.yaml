@@ -1,0 +1,35 @@
+# SLURM settings for the demo's GPU jobs. Copy this file to configs/cluster.yaml (or point
+# P2A_CLUSTER_CONFIG at another path) and set the values your cluster needs. Every job the demo
+# submits (a model server, a training job, an evaluation job) asks for one GPU with these settings.
+# Leave a value empty to omit that sbatch flag and take the cluster's default.
+
+account: ""          # --account
+partition: ""        # --partition
+qos: ""              # --qos
+
+# The GPU each job asks for. The models are BF16 and need 80 GB or more of GPU memory; the demo was
+# tested on H200 (141 GB). gpu_type is the GRES type your cluster names (sinfo -o "%G"); leave it
+# empty to ask for any GPU (--gres=gpu:1).
+gpu_type: ""
+cpus_per_task: 16
+memory: 160G
+
+# Wall clock limits. A model server for the header or for Compare runs a demo session; the three
+# teachers hold their GPUs through a whole round of annotation.
+time_limits:
+  serve: "03:00:00"
+  teachers: "06:00:00"
+  job: "06:00:00"     # Train and Evaluate
+
+# Nodes never to run on, comma separated (--exclude).
+exclude: ""
+
+# Further sbatch flags, added to every job as they are written, for example ["--constraint=a100"].
+extra_flags: []
+
+# Optional: more than one placement to choose among. When listed, each job goes to the placement
+# that sbatch --test-only estimates will start soonest, and one stuck pending on a GPU limit moves
+# to the next after a minute. Each entry overrides the values above.
+# placements:
+#   - {partition: gpu-short, qos: high}
+#   - {partition: gpu, qos: normal}

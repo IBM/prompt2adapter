@@ -1,0 +1,103 @@
+{
+  "arguments": {
+    "dev": "seeds",
+    "doc_prefix_chars": 300,
+    "min_turn_chars": 25,
+    "seed": 20261023,
+    "seed_plan": "ANSWERABLE=8,UNANSWERABLE=8",
+    "sources": "mtrag-human",
+    "test_frac": 1.0
+  },
+  "counts": {
+    "dev": {
+      "by_domain_label": {
+        "clapnq": {
+          "ANSWERABLE": 1,
+          "UNANSWERABLE": 3
+        },
+        "fiqa": {
+          "ANSWERABLE": 1,
+          "UNANSWERABLE": 3
+        },
+        "govt": {
+          "ANSWERABLE": 5
+        },
+        "ibmcloud": {
+          "ANSWERABLE": 1,
+          "UNANSWERABLE": 2
+        }
+      },
+      "conversations": 16,
+      "groups": 16,
+      "rows": 16
+    },
+    "heldout": {
+      "by_domain_label": {
+        "clapnq": {
+          "ANSWERABLE": 17
+        },
+        "fiqa": {
+          "ANSWERABLE": 12
+        },
+        "govt": {
+          "ANSWERABLE": 172,
+          "UNANSWERABLE": 12
+        },
+        "ibmcloud": {
+          "ANSWERABLE": 14,
+          "UNANSWERABLE": 1
+        }
+      },
+      "groups": 38,
+      "read_by_the_system": false,
+      "rows": 228
+    },
+    "seed": {
+      "by_domain_label": {
+        "clapnq": {
+          "ANSWERABLE": 1,
+          "UNANSWERABLE": 3
+        },
+        "fiqa": {
+          "ANSWERABLE": 1,
+          "UNANSWERABLE": 3
+        },
+        "govt": {
+          "ANSWERABLE": 5
+        },
+        "ibmcloud": {
+          "ANSWERABLE": 1,
+          "UNANSWERABLE": 2
+        }
+      },
+      "rows": 16
+    },
+    "test": {
+      "by_domain_label": {
+        "clapnq": {
+          "ANSWERABLE": 174,
+          "UNANSWERABLE": 13
+        },
+        "fiqa": {
+          "ANSWERABLE": 150,
+          "UNANSWERABLE": 10
+        },
+        "ibmcloud": {
+          "ANSWERABLE": 162,
+          "UNANSWERABLE": 11
+        }
+      },
+      "conversations": 71,
+      "groups": 67,
+      "rows": 520
+    }
+  },
+  "excluded_train_data": true,
+  "mtrag_commit": "53fef6f5917c7e10c436f697e69a955dbc795d81",
+  "source_sha256": {
+    "mtrag-human/generation_tasks/RAG.jsonl": "5d5201da9fabd072fd8f6b8d051bfaafa7ef031e76722a4920c66e94cede1873",
+    "mtrag-human/generation_tasks/reference.jsonl": "b3dde4076f9f692a99513e424a0a39f57591dbe45600a4c1017aaa7a7edcfaac",
+    "mtragun-human/generation_tasks/reference.jsonl": "68053f709c928570718fd2c88455eccf974746f5bfa2206d7fd39b969acb21d4"
+  },
+  "split_version": "2"
+}

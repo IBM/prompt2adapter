@@ -1,0 +1,51 @@
+# An example flow for the demo's first step, "Describe the task" (demo/flows/answerability.yaml
+# says how flows work). Examples are dev seeds from data/civil_comments/seed.jsonl; test rows are never put
+# in a flow.
+title: Toxic comments
+summary: Is a reader's comment under a news article toxic, or civil?
+builtin: true
+source:
+  name: Civil Comments (google/civil_comments, CC0)
+  split: data/civil_comments (dev seeds only; test is never shown)
+contract:
+  name: civil_comments
+  output_type: classification
+  description: A reader posted a comment under a news article. Decide whether the comment is toxic, so
+    a moderation system can hold it for review, or civil.
+  input:
+    fields:
+    - text
+    render: fields
+  labels:
+  - name: toxic
+    definition: Rude, disrespectful, or likely to make someone leave the discussion.
+    key: t
+  - name: civil
+    definition: Civil, even if critical or blunt.
+    key: c
+  instruction: Decide whether this comment is toxic or civil.
+  adapter_output: label
+  headline_label: toxic
+  parameters:
+    temperature: 0.0
+    max_completion_tokens: 8
+examples:
+- id: civil_comments:train:1268219
+  label: toxic
+  text: 'Wow. How stupid does she think we are? Does she really believe that we are going to buy in to
+    the Russia/Comey thing? Doesn''t she get it yet that people realize that she''s to blame for her own
+    failure?
+
+    What a fool.'
+- id: civil_comments:train:33822
+  label: toxic
+  text: I bet you drink coffee eh? Drink a beer now and then? Get prescribed medication that you take?
+    Hypocrite.
+- id: civil_comments:train:391800
+  label: civil
+  text: Wish I could serve a tour on the ship.  Would work for free.
+- id: civil_comments:train:912259
+  label: civil
+  text: Such hysteria, presumption and knee-jerk name-calling say much about you, and nothing about me,
+    youngster. Not interested in debating someone so utterly lacking in logic and factual information.
+    Come back when you can contribute meaningfully to adult-level discourse.

@@ -1,0 +1,66 @@
+# An example flow for the demo's first step, "Describe the task": a task contract and a few
+# labeled examples a person starts from. The page lists every file in demo/flows/; saving
+# from the page writes a new one beside these. Files with `builtin: true` ship with the repository.
+#
+# Examples: none, since MTRAG rows share conversations and documents with the test split. A run's seeds
+# are added in the seed box. Test rows are never put in an example flow.
+title: Answerability
+summary: Can the retrieved documents answer the user's last question?
+builtin: true
+source:
+  name: MTRAG (IBM/mt-rag-benchmark, Apache 2.0)
+  split: data/mtrag_answerability_v2 (MTRAG human only)
+contract:
+  name: answerability
+  output_type: classification
+  description: In a conversation with a retrieval-augmented assistant, decide whether the documents the
+    assistant retrieved contain what is needed to answer the user's last question, so the assistant can
+    answer it, or whether it should say it cannot.
+  input:
+    fields:
+    - messages
+    render: conversation
+  labels:
+  - name: answerable
+    definition: The documents contain the facts needed to answer the question, even if you must combine
+      multiple facts from the documents or reason over them (for example, reading a table or timeline)
+      to reach the answer.
+    key: a
+  - name: unanswerable
+    definition: No documents are provided, the documents do not contain the information needed to answer
+      the question, they are only about a related but different topic, or answering would require outside
+      knowledge not present in the documents.
+    key: x
+  instruction: Decide whether the most recent user question can be answered using only the information
+    in the documents provided. Base your decision only on the documents and the conversation so far. Do
+    not use any knowledge you have that is not stated in the documents.
+  adapter_output: label
+  headline_label: unanswerable
+  parameters:
+    temperature: 0.0
+    max_completion_tokens: 8
+# The prompted baseline's prompt a new run starts with (serve/baseline.py); the person may change it in Evaluate.
+baseline_prompt: |-
+  You are an evaluator for a retrieval-augmented assistant. Your task is to determine whether the provided documents contain sufficient information to answer the user's last question.
+
+  Base your decision strictly on the information present in the conversation history and the retrieved documents. Do not use any external knowledge or assumptions not explicitly stated in the provided text.
+
+  Definitions:
+  - **answerable**: The documents contain the specific facts needed to answer the question. This includes cases where you must combine multiple facts from different documents or reason over data (such as tables or timelines) to derive the answer.
+  - **unanswerable**: No documents are provided, the documents lack the necessary information, the documents are about a related but different topic, or answering the question would require outside knowledge not found in the documents.
+
+  Conversation History:
+  {conversation}
+
+  Retrieved Documents:
+  {documents}
+
+  User Question:
+  {question}
+
+  Respond with exactly one of the following labels:
+  answerable
+  unanswerable
+# No examples: the MTRAG rows share conversations and documents with the test split, so seeds for a
+# run are written or uploaded as clean rows in the seed box.
+examples: []

@@ -1,0 +1,28 @@
+# Data and models
+
+## Datasets
+
+The recorded splits under `data/` hold identifiers, labels and provenance only. The split scripts download each source and write the text locally (`--full-out`, not in git).
+
+| dataset | source and revision | licence | used for | card |
+|---|---|---|---|---|
+| Civil Comments | [google/civil_comments](https://huggingface.co/datasets/google/civil_comments) at `f2970eb3a55777454c94069077cc8d9b5866312d` | CC0 1.0 | the toxic comments task | [docs/data/civil_comments.md](docs/data/civil_comments.md) |
+| MTRAG, human tasks | [IBM/mt-rag-benchmark](https://github.com/IBM/mt-rag-benchmark) at `53fef6f5917c7e10c436f697e69a955dbc795d81` | Apache 2.0 | the answerability task | [docs/data/mtrag_answerability.md](docs/data/mtrag_answerability.md) |
+
+## Models
+
+Every model the demo serves (`demo/serve_models.yaml`, `src/prompt2adapter/pipeline/bases.py`):
+
+| model | role | licence |
+|---|---|---|
+| [ibm-granite/granite-4.2-30b](https://huggingface.co/ibm-granite/granite-4.2-30b) | teacher | Apache 2.0 |
+| [google/gemma-4-31B-it](https://huggingface.co/google/gemma-4-31B-it) | teacher | Apache 2.0 |
+| [Qwen/Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B) | teacher, student | Apache 2.0 |
+| [ibm-granite/granite-4.2-8b](https://huggingface.co/ibm-granite/granite-4.2-8b) | student (default) | Apache 2.0 |
+| [ibm-granite/granite-4.1-8b](https://huggingface.co/ibm-granite/granite-4.1-8b) | student | Apache 2.0 |
+| [google/gemma-4-12B-it](https://huggingface.co/google/gemma-4-12B-it) | student | Apache 2.0 |
+| [openai/gpt-oss-120b](https://huggingface.co/openai/gpt-oss-120b), [openai/gpt-oss-20b](https://huggingface.co/openai/gpt-oss-20b) | test writers (optional) | Apache 2.0, with OpenAI's usage policy |
+
+On Apple silicon the Granite models run as IBM's own 4 bit MLX builds (`ibm-granite/granite-4.2-30b-q4-mlx`, `ibm-granite/granite-4.2-8b-q4-mlx`); Qwen3.8 27B and Gemma 4 31B are converted locally from their official weights by `scripts/convert_mlx.py`.
+
+The teachers' licences permit training on their outputs. An adapter trained here is a derivative of its student and carries the student's licence. No model weights are distributed with this repository.

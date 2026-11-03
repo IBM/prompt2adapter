@@ -1,0 +1,24 @@
+# Civil Comments toxicity (docs/data/civil_comments.md). A comment's gold label is toxic when at least half its raters called it
+# toxic or very toxic.
+name: civil_comments
+output_type: classification
+description: A reader posted a comment under a news article. Decide whether the comment is toxic, so a
+  moderation system can hold it for review, or civil.
+input:
+  fields:
+  - text
+  render: fields
+labels:
+- name: toxic
+  definition: Rude, disrespectful, or likely to make someone leave the discussion.
+  key: t
+- name: civil
+  definition: Civil, even if critical or blunt.
+  key: c
+instruction: Decide whether this comment is toxic or civil.
+adapter_output: label
+# Its F1 is reported as a headline beside accuracy and weighted F1 (docs/design.md).
+headline_label: toxic
+parameters:
+  temperature: 0.0
+  max_completion_tokens: 8

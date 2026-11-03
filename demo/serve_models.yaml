@@ -1,0 +1,52 @@
+# The models in the demo, by family, then version, then size.
+#
+# `teachers` are the models the header offers and serves, one at a time, with
+# scripts/slurm/vllm_serve.sbatch: larger models that write training inputs and label them in place
+# of a person labeling thousands of rows. Their labels are what the student learns from. The
+# header's model writes and labels the description check's samples on the task page, and answers
+# in "Try the model". `default: true` marks the one served when none is chosen.
+#
+# `students` are the models the adapters are trained on (pipeline.bases), and the prompted baseline
+# they are compared against; the Generate step chooses one, Granite 4.2 8B unless chosen otherwise.
+# In the code this is the "base model".
+#
+# All are Apache 2.0 (gpt-oss also under OpenAI's usage policy) and must be in the Hugging Face cache
+# the jobs read (HF_HUB_CACHE), since the jobs run offline.
+# The most a teacher may think before it answers, in tokens, on the requests the demo server writes
+# itself (the teacher's recommendations in Evaluate). vLLM takes this per request, as
+# thinking_token_budget, and has no server-wide default for it. Without a cap, a teacher can think
+# through its whole allowance and never answer. Training rows and test predictions keep their own
+# settings (configs/prompts/teacher.yaml and p2a-predict), so changing this does not change a score.
+thinking_budget: 4096
+teachers:
+  - model: ibm-granite/granite-4.2-30b
+    label: Granite 4.2 30B
+  - model: google/gemma-4-31B-it
+    label: Gemma 4 31B
+  - model: Qwen/Qwen3.8-27B
+    label: Qwen3.8 27B
+    default: true
+# `test_writers` are the models that may write a test set in Generate and annotate, besides the three
+# teachers. A test written by the teachers that also write the training data shares its style and
+# flatters the adapters; a writer from another family does not share it. Each is Apache 2.0, in the
+# cache, and served by the same job script (gpt-oss with its own reasoning parser).
+test_writers:
+  - model: openai/gpt-oss-120b
+    label: gpt-oss 120B
+    default: true
+  - model: openai/gpt-oss-20b
+    label: gpt-oss 20B
+students:
+  - model: ibm-granite/granite-4.1-8b
+    label: Granite 4.1 8B
+    base: granite-4.1-8b
+  - model: ibm-granite/granite-4.2-8b
+    label: Granite 4.2 8B
+    base: granite-4.2-8b
+    default: true
+  - model: google/gemma-4-12B-it
+    label: Gemma 4 12B
+    base: gemma-4-12b
+  - model: Qwen/Qwen3.8-27B
+    label: Qwen3.8 27B
+    base: qwen3.8-27b

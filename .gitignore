@@ -205,3 +205,12 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# prompt2adapter
+/env/
+/env_mlx/
+/logs/
+/runs/
+/configs/cluster.yaml
+/data/*/full/
+/demo/test_sets/
