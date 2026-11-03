@@ -458,9 +458,8 @@ async function renderGenerate() {
   if (loopRun) $("g-run").value = `${loopRun.task}/${loopRun.name}`;
   $("g-run").onchange = () => {
     const v = $("g-run").value;
-    loopRun = v ? usable.find((r) => `${r.task}/${r.name}` === v) : null;
-    try { localStorage.setItem("p2a.run", v); } catch (e) {}
-    resetRun(); drawLoop();
+    setRun(v ? usable.find((r) => `${r.task}/${r.name}` === v) : null);
+    drawLoop();
   };
   $("g-new").onclick = newRun;
   $("g-remove").onclick = async () => {
@@ -468,9 +467,7 @@ async function renderGenerate() {
     if (!confirm(`Remove the run ${loopRun.name} from the page? It is moved to runs/archive/${loopRun.task}/, with its seeds, rows, adapters and scores, and kept there.`)) return;
     try {
       const r = await api(runUrl("/remove"), {});
-      loopRun = null; loopSummary = null; resetRun();
-      try { localStorage.removeItem("p2a.run"); } catch (e) {}
-      trainRun = null; compareRun = null; evalRun = null;
+      setRun(null);
       alert(`Moved to ${r.moved_to}.`);
       renderGenerate();
     } catch (e) { alert(e.message); }
@@ -480,13 +477,14 @@ async function renderGenerate() {
 }
 
 // Runs from before the seed box are not offered: their seeds included rows the page never showed.
-// Reopens the run this browser last used, else the newest run.
+// The current run is kept when it is in the list; otherwise the run this browser last used, else the
+// newest run.
 function usableRuns(runsList) {
   const usable = runsList.filter((r) => r.seed_box);
-  if (!loopRun && usable.length) {
-    try { const saved = localStorage.getItem("p2a.run"); loopRun = usable.find((r) => `${r.task}/${r.name}` === saved) || null; } catch (e) {}
-    if (!loopRun) loopRun = [...usable].sort((a, b) => (b.created || "").localeCompare(a.created || ""))[0];
-  }
+  const find = (run) => run && usable.find((r) => r.task === run.task && r.name === run.name);
+  const pick = find(loopRun) || find(savedRun()) || [...usable].sort((a, b) => (b.created || "").localeCompare(a.created || ""))[0] || null;
+  if (!pick || !loopRun || `${pick.task}/${pick.name}` !== runKey()) setRun(pick);
+  else loopRun = { task: pick.task, name: pick.name, title: pick.title };
   return usable;
 }
 
@@ -503,6 +501,39 @@ let seedOpen = null;
 const ROWS_PER_PAGE = 10;
 
 function resetRun() { loopRows = []; loopSeeds = []; certBatch = null; certAnswers = {}; editingRows.clear(); editingSeeds.clear(); rowPage = 0; seedOpen = null; seedListOpen = false; }
+
+// The run every step shows. Choosing a run on any step goes through here, so the steps never disagree:
+// it is saved in this browser (p2a.run), another tab is told through the storage event, and what the
+// page held for the previous run is cleared. ``run`` is {task, name, title?} or null.
+const RUN_KEY = "p2a.run";
+function setRun(run) {
+  const key = run ? `${run.task}/${run.name}` : "";
+  const changed = key !== runKey();
+  loopRun = run ? { task: run.task, name: run.name, title: run.title } : null;
+  try { if (key) localStorage.setItem(RUN_KEY, key); else localStorage.removeItem(RUN_KEY); } catch (e) {}
+  if (changed) {
+    resetRun(); loopSummary = null;
+    if (typeof trainConfirmed !== "undefined") trainConfirmed = false;
+    if (typeof compareInstance !== "undefined") { compareInstance = null; compareRows = null; }
+    if (typeof evalErrors !== "undefined") evalErrors = {};
+  }
+  return changed;
+}
+// The saved run, as {task, name}, before any step has loaded the list of runs; null when none is saved.
+function savedRun() {
+  let key = "";
+  try { key = localStorage.getItem(RUN_KEY) || ""; } catch (e) {}
+  const i = key.indexOf("/");
+  return i > 0 ? { task: key.slice(0, i), name: key.slice(i + 1) } : null;
+}
+// Another tab chose a run: follow it, and redraw the step shown.
+window.addEventListener("storage", (e) => {
+  if (e.key !== RUN_KEY) return;
+  const run = savedRun();
+  if ((run ? `${run.task}/${run.name}` : "") === runKey()) return;
+  loopRun = null; setRun(run);
+  render();
+});
 function runKey() { return loopRun ? `${loopRun.task}/${loopRun.name}` : ""; }
 function runUrl(suffix) { return `/api/runs/${encodeURIComponent(loopRun.task)}/${encodeURIComponent(loopRun.name)}${suffix || ""}`; }
 function idUrl(prefix, id, suffix) { return runUrl(`/${prefix}/${encodeURIComponent(id)}${suffix || ""}`); }
@@ -513,9 +544,7 @@ async function newRun() {
   if (!flow) { alert("Open the task first (step 1), then start a run from it."); return; }
   try {
     const s = await api("/api/runs", { flow, student: $("g-student").value });
-    loopRun = { task: s.task, name: s.name, title: s.title };
-    try { localStorage.setItem("p2a.run", `${s.task}/${s.name}`); } catch (e) {}
-    resetRun();
+    setRun(s);
     if (s.refused_examples && s.refused_examples.length)
       alert(`${plural(s.refused_examples.length, "example")} of the task could not be seeds: ` + s.refused_examples.map((r) => `${r.where}: ${r.reason}`).join("; "));
     renderGenerate();
@@ -822,6 +851,10 @@ function refusedHtml(r) {
 
 function drawSeeds() {
   const box = $("g-seeds"); if (!box) return;
+  // Redrawing the box replaces its scroller, which would put its rows back at the top; the row the
+  // person was looking at is kept where it was (keeping a seed, changing a label, removing or saving).
+  const oldScroller = box.querySelector(".seed-scroll"), pageY = window.scrollY;
+  const keepTop = oldScroller ? oldScroller.scrollTop : null;
   const s = loopSummary, frozen = !!s.certify;
   const kept = loopSeeds.filter((r) => r.kept !== false), waiting = loopSeeds.filter((r) => r.kept === false);
   const shape = s.render === "conversation"
@@ -877,13 +910,19 @@ function drawSeeds() {
     for (const l of box.querySelectorAll(".seed-line")) l.classList.toggle("chosen", l.dataset.id === id);
   };
   for (const b of box.querySelectorAll(".seed-line")) b.onclick = () => { seedOpen = b.dataset.id; scrollTo(seedOpen, true); };
-  if (seedOpen) scrollTo(seedOpen, false);
+  // The box opens on the seed chosen in the index; on a later redraw it stays where the person left it.
+  if (seedOpen && keepTop === null) scrollTo(seedOpen, false);
   // When rows from the header's teacher arrive, show the first of them in the box.
   const firstWaiting = waiting.length > seedWaitingSeen ? box.querySelector(".seed-waiting-head") : null;
   if (firstWaiting) {
     const scroller = box.querySelector(".seed-scroll");
     scroller.scrollTo({ top: firstWaiting.offsetTop - scroller.offsetTop - 4 });
   }
+  else if (keepTop !== null) {
+    const scroller = box.querySelector(".seed-scroll");
+    if (scroller) scroller.scrollTop = keepTop;
+  }
+  window.scrollTo({ top: pageY });
   seedWaitingSeen = waiting.length;
   const more = box.querySelector(".seed-more"); if (more) more.ontoggle = () => { seedListOpen = more.open; };
   for (const sel of box.querySelectorAll(".sd-label")) sel.onchange = () => seedChange(sel.dataset.id, { label: sel.value });
@@ -1841,6 +1880,8 @@ $("stop").onclick = async () => {
   mode = await api("/api/mode").catch(() => ({ local: false }));
   if (mode.local) document.title += " (local)";
   steps = await api("/api/steps");
+  // The run this browser last used, so a step opened straight from its address shows it.
+  loopRun = savedRun();
   const models = await api("/api/models");
   $("model").innerHTML = models.map((m) => `<option value="${m.model}"${m.default ? " selected" : ""}>${m.label}</option>`).join("");
   window.onhashchange();

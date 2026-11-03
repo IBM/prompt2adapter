@@ -13,13 +13,15 @@
 // setThinking, fmtSeconds, ticker, short, runUrl, loopRun, loopSummary. The student and its adapters
 // are served by the student's job (/api/compare/student); the teachers by their own jobs.
 
+// compareRun: the current run, as {task, name}; set on each draw from the run every step shows.
 let compareRun = null;
 
 async function renderCompare() {
   // Every run with a contract that the Train step lists; the run picked in Generate and annotate first.
   const list = await api("/api/train/runs");
-  const fromLoop = typeof loopRun !== "undefined" && loopRun && list.find((r) => r.task === loopRun.task && r.name === loopRun.name);
-  let chosen = compareRun || fromLoop || list[0] || {};
+  const fromLoop = loopRun && list.find((r) => r.task === loopRun.task && r.name === loopRun.name);
+  const chosen = fromLoop || list[0] || {};
+  if (chosen.task && !fromLoop) setRun(chosen);
   $("view").innerHTML = `<h2>Compare</h2>
     <p>One instance at a time: pick one from the rows the adapters trained on, your seeds, or the test set, or write a new
       one. Then run any of the systems on it, the three teachers, the student prompted with thinking on and off, and the
@@ -34,7 +36,7 @@ async function renderCompare() {
     <div class="panel" id="c-student"></div>
     <div class="panel" id="c-systems" style="margin-top:10px"></div>
     <div id="c-answers" class="side" style="margin-top:12px"></div>`;
-  $("c-run").onchange = () => { const [task, name] = $("c-run").value.split("/"); compareRun = { task, name }; compareInstance = null; renderCompare(); };
+  $("c-run").onchange = () => { const [task, name] = $("c-run").value.split("/"); setRun(list.find((r) => r.task === task && r.name === name) || { task, name }); renderCompare(); };
   compareRun = { task: chosen.task, name: chosen.name };
   if (!chosen.task) { $("c-pick").innerHTML = `<div class="placeholder">No run yet. Start one in Generate and annotate.</div>`; return; }
   // A demo run's summary gives the input editor its shape and the labels; the run chosen here is the
@@ -42,8 +44,7 @@ async function renderCompare() {
   loopSummary = null;
   try {
     const s = await api(`/api/runs/${encodeURIComponent(compareRun.task)}/${encodeURIComponent(compareRun.name)}`);
-    loopRun = { task: s.task, name: s.name, title: s.title }; loopSummary = s;
-    try { localStorage.setItem("p2a.run", `${s.task}/${s.name}`); } catch (e) {}
+    setRun(s); loopSummary = s;
   } catch (e) {}
   drawPick();
   drawStudent();

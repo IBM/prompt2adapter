@@ -42,9 +42,8 @@ async function renderEvaluate() {
   if (loopRun) $("e-run").value = `${loopRun.task}/${loopRun.name}`;
   $("e-run").onchange = () => {
     const v = $("e-run").value;
-    loopRun = v ? usable.find((r) => `${r.task}/${r.name}` === v) : null;
-    try { localStorage.setItem("p2a.run", v); } catch (e) {}
-    resetRun(); loopSummary = null; trainRun = null; evalErrors = {}; renderEvaluate();
+    setRun(v ? usable.find((r) => `${r.task}/${r.name}` === v) : null);
+    renderEvaluate();
   };
   if (!loopRun) { $("g-test").innerHTML = `<div class="placeholder">No run yet. Start one in Generate and annotate.</div>`; return; }
   evalRun = { task: loopRun.task, name: loopRun.name };

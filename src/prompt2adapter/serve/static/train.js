@@ -11,6 +11,7 @@
 // which reads each job's progress.jsonl as it trains; the page asks again every few seconds while a
 // job is queued or running.
 
+// trainRun: the current run's entry in /api/train/runs (it carries the run's student); set on each draw.
 let trainRun = null, trainTimer = null, trainConfirmed = false;
 
 let trainStudents = [];
@@ -123,10 +124,9 @@ function trainJobHtml(j, now) {
 async function renderTrain() {
   const [list, students] = await Promise.all([api("/api/train/runs"), api("/api/students")]);
   trainStudents = students;
-  // The run picked in Generate and annotate, else the first.
-  if (!trainRun && typeof loopRun !== "undefined" && loopRun) trainRun = list.find((r) => r.task === loopRun.task && r.name === loopRun.name) || null;
-  if (!trainRun) trainRun = list.find((r) => r.name === "chaincheck") || list[0] || null;
-  else trainRun = list.find((r) => r.task === trainRun.task && r.name === trainRun.name) || trainRun;
+  // The run every step shows; when it has nothing to train, the first run that does.
+  trainRun = (loopRun && list.find((r) => r.task === loopRun.task && r.name === loopRun.name)) || list[0] || null;
+  if (trainRun && (!loopRun || trainRun.task !== loopRun.task || trainRun.name !== loopRun.name)) setRun(trainRun);
   $("view").innerHTML = `<h2>Train</h2>
     <p>${typeof mode !== "undefined" && mode.local && mode.engine !== "vllm"
       ? "A LoRA adapter for the student on the run's training rows, trained on this Mac with mlx-lm (learning rate 1e-5). aLoRA trains with CUDA. While it trains, the models in the header are stopped if the student would not fit beside them."
@@ -139,14 +139,17 @@ async function renderTrain() {
         <span class="help" style="font-weight:400">${trainRun && trainRun.student ? "Chosen in Generate and annotate when this run was made." : "This run does not record a student; this is the one chosen in Generate and annotate."}</span></div></div>
     <div id="t-rows" class="panel" style="margin-top:12px"><span class="muted">Counting rows…</span></div>
     <div id="t-jobs" class="examples" style="margin-top:12px"></div>`;
-  $("t-run").onchange = () => { const [task, name] = $("t-run").value.split("/"); trainRun = list.find((r) => r.task === task && r.name === name); trainConfirmed = false; renderTrain(); };
+  $("t-run").onchange = () => { const [task, name] = $("t-run").value.split("/"); setRun(list.find((r) => r.task === task && r.name === name)); renderTrain(); };
   if (!trainRun) { $("t-rows").innerHTML = `<div class="placeholder">No run yet. Start one in Generate and annotate.</div>`; return; }
   drawTrain();
 }
 
 async function drawTrain() {
   if (current !== "train" || !trainRun) return;
-  const s = await api(`/api/train/${trainRun.task}/${trainRun.name}?student=${encodeURIComponent(trainStudent())}`);
+  const run = trainRun;
+  const s = await api(`/api/train/${run.task}/${run.name}?student=${encodeURIComponent(trainStudent())}`);
+  // The person may have left Train, or chosen another run, while the request was out.
+  if (current !== "train" || !$("t-rows") || trainRun !== run) return;
   const r = s.rows || { rows: 0, labels: {}, sources: {} };
   const labels = Object.entries(r.labels).map(([k, v]) => `${esc(k)} ${v}`).join(", ");
   const sources = Object.entries(r.sources).filter(([, v]) => v).map(([k, v]) => `${esc(k.replace(/_/g, " "))} ${v}`).join(", ");
