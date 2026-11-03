@@ -45,7 +45,7 @@ env_mlx/bin/python scripts/reproduce.py --recipe quick --runs 1
 It records the run's scores in `results/reproduce/quick_civil_comments.jsonl`.
 
 The prompted student with thinking on is the paper's headline baseline. It is left out of the quick
-check because it takes about 15 minutes for 400 rows on a Mac; it is greedy, so its labels are the
+check because it takes about 21 minutes for 400 rows on a Mac; it is greedy, so its labels are the
 same every run. To add it, run **prompted, thinking on** in step 4.
 
 ## Full recipe
