@@ -56,7 +56,7 @@ Two example tasks ship with the demo: answerability, on
 
 | | Apple silicon | one NVIDIA GPU | SLURM cluster |
 |---|---|---|---|
-| tested on | MacBook Pro, M5 Max, 64 GB, macOS 26 | one H200 (141 GB), Linux | H200 nodes, one GPU per job |
+| tested on | MacBook Pro, M5 Max, 64 GB | one H200 (141 GB), Linux | H200 nodes, one GPU per job |
 | minimum | an M series Mac with 64 GB | one GPU with 80 GB, CUDA 13 driver | GPUs with 80 GB; a login node; a file system shared by the login and GPU nodes |
 | disk for models | about 55 GB, plus 120 GB while converting two teachers | about 200 GB | about 200 GB, in a cache every node reads |
 | software | [uv](https://docs.astral.sh/uv/), git | uv, git | uv, git, tmux on the login node, ssh from your laptop |
