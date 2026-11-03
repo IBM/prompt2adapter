@@ -31,7 +31,7 @@
       "groups": 16,
       "rows": 16
     },
-    "heldout": {
+    "left_out": {
       "by_domain_label": {
         "clapnq": {
           "ANSWERABLE": 17
@@ -49,7 +49,6 @@
         }
       },
       "groups": 38,
-      "read_by_the_system": false,
       "rows": 228
     },
     "seed": {

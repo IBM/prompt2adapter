@@ -74,12 +74,10 @@ On a cluster, run a GPU step as `sbatch <flags> scripts/slurm/gpu_job.sbatch <co
 
 ## The example tasks' text
 
-`data/<task>/` holds ids and labels only. The split scripts download the public source and write the text to `data/<task>/full/`, which the demo reads:
+`data/<task>/` holds ids and labels only. One command downloads the public sources at pinned revisions and writes the rest:
 
-    env/bin/python scripts/split_civil_comments.py --out-dir data/civil_comments --full-out data/civil_comments/full
+    env/bin/python scripts/prepare_data.py [--tasks civil_comments answerability] [--sample N]
 
-    git clone https://github.com/IBM/mt-rag-benchmark /tmp/mt-rag-benchmark
-    python3 -I scripts/split_mtrag_answerability.py --mtrag-dir /tmp/mt-rag-benchmark --sources mtrag-human \
-        --recorded data/mtrag_answerability_v2 --full-out data/mtrag_answerability_v2/full
+It writes the text the demo reads to `data/<task>/full/`, checking it against the recorded ids, and each recorded test as a file to upload in Evaluate to `demo/test_sets/` (see `demo/README.md`). `--sample N` adds an N row sample of each test. It runs the per task scripts, which can also be run alone: `split_civil_comments.py`, `split_mtrag_answerability.py` and `export_test_sets.py`.
 
-The demo checks that the text's ids match the recorded ones. `scripts/export_test_sets.py` writes each recorded test as a file you can upload in Evaluate (see `demo/README.md`).
+Upload a file from `demo/test_sets/`, not from `data/<task>/`: the recorded splits have no inputs, so their rows are refused.

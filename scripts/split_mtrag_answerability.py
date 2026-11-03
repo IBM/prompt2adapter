@@ -28,8 +28,7 @@ Method, in short (docs/data/mtrag_answerability.md has the reasons):
    the conversations in that directory (an adapter's training data, kept out of test so the adapter
    can be compared on it).
 4. Seeds are chosen first, one per conversation group, then every other eligible group goes to test;
-   dev is the seeds alone, and every remaining row is written to heldout.jsonl, which the system
-   never reads.
+   dev is the seeds alone, and every remaining row is left out.
 
 The recorded split in data/mtrag_answerability_v2 was built with ``--exclude-train-dir`` naming
 training data that is not distributed, so rebuilding it without that directory gives a larger test.
@@ -141,7 +140,9 @@ def user_turns(task):
 def build_rows(mtrag_dir, train_turns, train_docs):
     human = read_jsonl(os.path.join(mtrag_dir, SOURCES["mtrag-human"]))
     human_rag = {r["task_id"]: r for r in read_jsonl(os.path.join(mtrag_dir, SOURCES["mtrag-human-rag"]))}
-    un = read_jsonl(os.path.join(mtrag_dir, SOURCES["mtragun-human"]))
+    # MTRAG-UN is read only when it is there; the answerability split uses the human tasks alone.
+    un_path = os.path.join(mtrag_dir, SOURCES["mtragun-human"])
+    un = read_jsonl(un_path) if os.path.isfile(un_path) else []
 
     rows = []
     for source, tasks in (("mtrag-human", human), ("mtragun-human", un)):
@@ -457,7 +458,7 @@ def main():
                     help="comma separated: mtrag-human, mtragun-human (version 2 uses mtrag-human only)")
     ap.add_argument("--dev", choices=("pool", "seeds"), default="pool",
                     help="pool: dev is every row not in test (version 1); seeds: dev is the seeds alone, "
-                         "chosen before test, and the rest is written to heldout.jsonl (version 2)")
+                         "chosen before test, and the rest is left out (version 2)")
     args = ap.parse_args()
     sources = [x.strip() for x in args.sources.split(",") if x.strip()]
 
@@ -469,7 +470,7 @@ def main():
             ap.error("--recorded needs --full-out")
         by_id = {r["id"]: r for r in rows}
         os.makedirs(args.full_out, exist_ok=True)
-        for name in ("test", "dev", "seed", "heldout"):
+        for name in ("test", "dev", "seed"):
             path = os.path.join(args.recorded, f"{name}.jsonl")
             if not os.path.isfile(path):
                 continue
@@ -486,7 +487,7 @@ def main():
     group_of = group_conversations(rows)
     for r in rows:
         r["group_id"] = group_of[(r["source"], r["conversation_id"])]
-    heldout = []
+    left_out = []
     if args.dev == "seeds":
         # Version 2: only the binary rows, the seeds first, then test from what remains.
         rows = [r for r in rows if r["label"]]
@@ -503,7 +504,7 @@ def main():
     seeds.sort(key=lambda r: r["id"])
     if args.dev == "seeds":
         seed_ids = {r["id"] for r in seeds}
-        heldout = [r for r in dev if r["id"] not in seed_ids]
+        left_out = [r for r in dev if r["id"] not in seed_ids]
         dev = list(seeds)
 
     # Invariants the split promises.
@@ -516,15 +517,14 @@ def main():
     write_jsonl(os.path.join(args.out_dir, "test.jsonl"), test, ROW_FIELDS)
     write_jsonl(os.path.join(args.out_dir, "dev.jsonl"), dev, ROW_FIELDS)
     write_jsonl(os.path.join(args.out_dir, "seed.jsonl"), seeds, ROW_FIELDS)
-    if args.dev == "seeds":
-        write_jsonl(os.path.join(args.out_dir, "heldout.jsonl"), heldout, ROW_FIELDS)
 
     manifest = {
         "split_version": SPLIT_VERSION if args.dev == "pool" else "2",
         "arguments": {"seed": args.seed, "test_frac": args.test_frac, "seed_plan": args.seed_plan,
                       "min_turn_chars": MIN_TURN_CHARS, "doc_prefix_chars": DOC_PREFIX_CHARS},
         "mtrag_commit": read_git_head(args.mtrag_dir),
-        "source_sha256": {p: sha256_file(os.path.join(args.mtrag_dir, p)) for p in sorted(set(SOURCES.values()))},
+        "source_sha256": {p: sha256_file(os.path.join(args.mtrag_dir, p)) for p in sorted(set(SOURCES.values()))
+                          if os.path.isfile(os.path.join(args.mtrag_dir, p))},
         "excluded_train_data": bool(args.exclude_train_dir),
         "counts": {
             "test": {"rows": len(test), "conversations": len({(r["source"], r["conversation_id"]) for r in test}),
@@ -536,15 +536,15 @@ def main():
     }
     if args.dev == "seeds":
         manifest["arguments"].update(sources=args.sources, dev=args.dev)
-        manifest["counts"]["heldout"] = {"rows": len(heldout), "groups": len({r["group_id"] for r in heldout}),
-                                         "by_domain_label": counts(heldout), "read_by_the_system": False}
+        manifest["counts"]["left_out"] = {"rows": len(left_out), "groups": len({r["group_id"] for r in left_out}),
+                                          "by_domain_label": counts(left_out)}
     with open(os.path.join(args.out_dir, "manifest.json"), "w") as f:
         json.dump(manifest, f, indent=2, sort_keys=True)
         f.write("\n")
 
     if args.full_out:
         os.makedirs(args.full_out, exist_ok=True)
-        parts = [("test", test), ("dev", dev), ("seed", seeds)] + ([("heldout", heldout)] if args.dev == "seeds" else [])
+        parts = [("test", test), ("dev", dev), ("seed", seeds)]
         for name, part in parts:
             write_jsonl(os.path.join(args.full_out, f"{name}.jsonl"),
                         [full_row(r, human, human_rag, un) for r in part])

@@ -135,12 +135,16 @@ server and every GPU job it started.
 
 ## A first run
 
-1. Build the example task's text, which downloads Civil Comments (about 30 seconds; use
-   `env_mlx/bin/python` on a Mac):
+1. Prepare the example tasks' data (about a minute; use `env_mlx/bin/python` on a Mac):
 
    ```bash
-   env/bin/python scripts/split_civil_comments.py --out-dir data/civil_comments --full-out data/civil_comments/full
+   env/bin/python scripts/prepare_data.py --sample 100
    ```
+
+   It downloads Civil Comments and two MTRAG files at pinned revisions, writes the text the demo
+   reads to `data/<task>/full/`, and writes each recorded test, and a 100 row sample of it, to
+   `demo/test_sets/` for uploading. `data/<task>/` alone holds only ids and labels, so upload a file
+   from `demo/test_sets/`, not from `data/`.
 
 2. In **Describe the task**, choose "Toxic comments", then **New run from the task**.
 3. In **Generate and annotate**, start the teachers, generate 30 rows with "review only the
@@ -148,12 +152,8 @@ server and every GPU job it started.
 4. In **Train**, train the LoRA.
 5. In **Evaluate**, use the task's recorded test (400 rows), run the prompted student and the
    LoRA, and read the table and plots. On a Mac the prompted student with thinking on takes about
-   15 minutes for 400 rows; `scripts/export_test_sets.py --tasks civil_comments --sample 100`
-   writes a 100 row sample to upload instead.
+   15 minutes for 400 rows; upload `demo/test_sets/civil_comments_test_sample100.jsonl` instead.
 6. In **Compare**, pick a test row and run every system on it.
-
-Answerability needs its text from an MTRAG checkout first; see
-[docs/data/mtrag_answerability.md](docs/data/mtrag_answerability.md).
 
 ## Reference models
 

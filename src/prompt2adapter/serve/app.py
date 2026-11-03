@@ -38,6 +38,13 @@ from prompt2adapter.serve import loop as loop_mod
 from prompt2adapter.serve import samples as samples_mod
 
 STATIC = Path(__file__).parent / "static"
+# The fields of a row in a recorded split under data/, which holds ids, labels and provenance but no
+# inputs; an upload of such rows is told what to upload instead.
+ID_ONLY_FIELDS = {"id", "label", "source", "source_file", "source_line", "task_id", "conversation_id", "group_id",
+                  "turn", "domain", "source_label", "question_type", "multi_turn", "last_turn_author",
+                  "n_reference_contexts", "documents", "rag_top5_has_reference", "test_ineligible",
+                  "last_user_sha1", "excluded_train_overlap", "staged_train_overlap", "in_jevbench",
+                  "shares_turn_with_unanswerable_v2", "source_split", "source_row", "toxicity"}
 from prompt2adapter.stages.paths import ROOT as REPO_ROOT_PATH  # noqa: E402
 COOKIE = "p2a_token"
 
@@ -565,7 +572,13 @@ def create_app(backend, token, on_listening=None):
         if not items:
             raise HTTPException(400, "no rows in the text")
         source = body.get("source") if body.get("source") in ("uploaded", "pasted") else "pasted"
-        return testset_mod.add_rows(run, items, source)
+        out = testset_mod.add_rows(run, items, source)
+        if not out["added"] and items and all(row is not None and set(row) <= ID_ONLY_FIELDS for _, row, _ in items):
+            # A recorded split under data/ holds ids and labels, not the inputs.
+            out["hint"] = ("These rows have ids and labels but no inputs, as the recorded splits under data/ do. "
+                           "Use the task's recorded test split below, or upload the file "
+                           "scripts/export_test_sets.py writes under demo/test_sets/.")
+        return out
 
     @app.post("/api/runs/{task}/{name}/test/clear", dependencies=[Depends(authorized)])
     async def test_clear(task: str, name: str, request: Request):

@@ -844,9 +844,18 @@ function readInput(box, prefix) {
   return { messages: [{ role: "documents", content: docs }, ...turns] };
 }
 
+// What an upload added and refused. A long list of refusals is summed up by reason, so the page shows
+// why rather than hundreds of lines.
 function refusedHtml(r) {
   const added = r.added.length ? `<span class="saved">${plural(r.added.length, "row")} added.</span> ` : "";
-  return added + (r.refused.length ? `<span class="problems">${plural(r.refused.length, "row")} refused: ${r.refused.map((x) => `${esc(x.where)}: ${esc(x.reason)}`).join("; ")}.</span>` : "");
+  let refused = "";
+  if (r.refused.length > 5) {
+    const by = {};
+    for (const x of r.refused) (by[x.reason] = by[x.reason] || []).push(x.where);
+    refused = Object.entries(by).map(([why, where]) => `${plural(where.length, "row")}: ${esc(why)} (${esc(where.slice(0, 3).join(", "))}${where.length > 3 ? ", ..." : ""})`).join("; ");
+  } else refused = r.refused.map((x) => `${esc(x.where)}: ${esc(x.reason)}`).join("; ");
+  const hint = r.hint ? ` <span class="help">${esc(r.hint)}</span>` : "";
+  return added + (r.refused.length ? `<span class="problems">${plural(r.refused.length, "row")} refused. ${refused}.</span>${hint}` : "");
 }
 
 function drawSeeds() {
@@ -1103,7 +1112,7 @@ let testWriters = [], testAddOpen = null;
 // The panel is drawn in the Evaluate step (evaluate.js), on the run picked there.
 async function refreshTest() {
   loopSummary = await api(runUrl());
-  drawTest();
+  await drawTest();
 }
 
 async function drawTest() {
@@ -1157,7 +1166,14 @@ async function drawTest() {
             ${t.written.length ? `<button id="t-clear-written">Take out the written rows</button>` : ""}<span id="t-write-status" class="muted"></span></div>
           <div id="t-job">${jobHtml(s.job, "test")}</div></div>
       </div></details>`}`;
-  const after = async (status, r) => { await refreshTest(); api(runUrl("/test/refresh"), {}).catch(() => {}); if (status && $(status)) $(status).innerHTML = r ? refusedHtml(r) : ""; };
+  // The panel is redrawn after rows are added, which replaces its status line, so the result is
+  // written into the new one once the redraw is done; the add panel stays open to show it.
+  const after = async (status, r) => {
+    if (status) testAddOpen = true;
+    await refreshTest();
+    api(runUrl("/test/refresh"), {}).catch(() => {});
+    if (status && $(status)) $(status).innerHTML = r ? refusedHtml(r) : "";
+  };
   for (const card of box.querySelectorAll(".example[data-id]")) {
     const id = card.dataset.id;
     for (const b of card.querySelectorAll(".tl-label")) b.onclick = async () => {

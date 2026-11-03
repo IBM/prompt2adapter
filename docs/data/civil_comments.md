@@ -38,7 +38,7 @@ The random seed is 20261026, and the output is identical on every run. The scrip
 | `data/civil_comments/manifest.json` | arguments, source revision and SHA-256, counts |
 | `data/civil_comments/full/` | the same rows with the comment text; not in git, written by `--full-out` |
 
-    env/bin/python scripts/split_civil_comments.py --out-dir data/civil_comments --full-out data/civil_comments/full
+`scripts/prepare_data.py --tasks civil_comments` rebuilds the split, checks that it matches the recorded ids, and writes `full/`.
 
 ## Content
 

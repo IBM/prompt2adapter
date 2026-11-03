@@ -14,7 +14,7 @@ Read this before changing the code, and read the section of `docs/design.md` for
 | `configs/cluster.example.yaml` | the template for every SLURM setting | |
 | `demo/` | example flows and the model list | |
 | `tasks/`, `data/` | the example tasks' contracts and recorded splits (ids and labels only) | |
-| `scripts/` | start and stop the demo, SLURM job scripts, split builders, MLX conversion | |
+| `scripts/` | start and stop the demo, SLURM job scripts, data preparation (`prepare_data.py`), MLX conversion | |
 
 ## Setup and checks
 
