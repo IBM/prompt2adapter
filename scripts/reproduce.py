@@ -238,7 +238,7 @@ def run_concurrently(s, a, task, recipe, kinds, student_base, mode):
         rows, trains = generate(s, task, name, recipe["rows"])
         runs_made.append({"k": k, "t": t, "name": name, "rows": rows, "trains": trains, "started": started,
                           "generated": time.time()})
-    first_dir = Path(done[0]["run_dir"]) if (a.baseline_once and done) else None
+    first_dir = Path(a.baseline_from) if a.baseline_from else (Path(done[0]["run_dir"]) if (a.baseline_once and done) else None)
 
     def finish(r):
         t, name = r["t"], r["name"]
@@ -295,6 +295,7 @@ def main():
     ap.add_argument("--out", type=Path, default=ROOT / "results" / "reproduce")
     ap.add_argument("--tag", default="", help="a suffix for the records' file name, to keep one set of runs apart from another")
     ap.add_argument("--seeds", help="a seed file (JSONL or CSV, as the seed box reads) uploaded in place of the task's own seeds")
+    ap.add_argument("--baseline-from", help="with --concurrent, a finished run whose prompted student predictions every new run reuses")
     ap.add_argument("--concurrent", action="store_true",
                     help="generate every run first (the server writes one round at a time), then train and score them "
                          "all at once; on a cluster their jobs run side by side")
