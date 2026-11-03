@@ -19,13 +19,55 @@ A person has a classification decision to make many times, such as whether a que
 
 ### Components
 
+On a SLURM cluster, each model and job gets one GPU:
+
+```mermaid
+flowchart LR
+    subgraph laptop["Your laptop"]
+        browser["Browser: the page"]
+    end
+    subgraph login["Login node, no GPU"]
+        server["p2a-serve<br/>page, API, job control"]
+        settings[("configs/cluster.yaml")]
+    end
+    subgraph gpus["GPU nodes"]
+        models["Model servers, vLLM<br/>three teachers, a test writer,<br/>the student with LoRA"]
+        jobs["Jobs<br/>Train: one per adapter kind<br/>Evaluate: one per system"]
+    end
+    subgraph shared["Shared file system"]
+        runs[("runs/&lt;task&gt;/&lt;run&gt;/")]
+        state[("~/.prompt2adapter/serve/<br/>token, API key, job records")]
+    end
+
+    browser -- "ssh tunnel" --> server
+    settings --> server
+    server -- "sbatch, squeue, scancel" --> gpus
+    server -- "HTTP, with API key" --> models
+    models -. "node and port" .-> state
+    server <--> state
+    server <--> runs
+    jobs <--> runs
 ```
- laptop                    login node (no GPU)                         GPU nodes (one GPU per job)
- browser  ── ssh tunnel ── p2a-serve (FastAPI, in tmux)   ── HTTP ──   vLLM: teacher 1, 2, 3
- (scripts/connect.sh)      │ serves the page and its API               vLLM: test writer (optional)
-                           │ starts, polls and stops SLURM jobs        vLLM: student with LoRA (Compare)
-                           │ sends every model request                 training job, one per adapter kind
-                           └ reads and writes runs/<task>/<run>/       prediction job, one per system
+
+On one machine, the same server starts each model and job as a local process instead of a SLURM job: vLLM on an NVIDIA GPU, or `serve/mlx_server.py` on Apple silicon. The page is opened directly, or through an ssh port forward to a remote machine.
+
+How data moves through a run:
+
+```mermaid
+flowchart TB
+    contract["Task contract<br/>contract.yaml"] --> seeds["Seed box<br/>seeds.jsonl"]
+    seeds --> write["Teachers write rows"]
+    write --> label["All three teachers label blind"]
+    label --> review["Person reviews, by mode<br/>review.json"]
+    review --> certify["Certification, optional<br/>certify.json"]
+    review --> filtered["What trains<br/>filtered.jsonl"]
+    certify --> filtered
+    filtered --> adapters["LoRA and aLoRA<br/>train/, adapters.json"]
+    test["Test set, chosen after training<br/>splits/test.jsonl"] --> predictions
+    adapters --> predictions["Predictions per system<br/>predictions/test/"]
+    baseline["Prompted student,<br/>thinking on and off"] --> predictions
+    predictions --> scores["Scores, plots, report"]
+    seeds -. "measure the teachers" .-> label
 ```
 
 - **The server** (`serve/app.py`, `p2a-serve`) listens on 127.0.0.1 and requires a per user token. On a cluster it holds no model. It starts every model as a SLURM job, learns each job's node and port from a file the job writes to the shared file system, and sends requests over HTTP with a per user API key. It never imports torch, so it can run on a login node.
