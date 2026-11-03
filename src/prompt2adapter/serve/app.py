@@ -575,9 +575,9 @@ def create_app(backend, token, on_listening=None):
         out = testset_mod.add_rows(run, items, source)
         if not out["added"] and items and all(row is not None and set(row) <= ID_ONLY_FIELDS for _, row, _ in items):
             # A recorded split under data/ holds ids and labels, not the inputs.
-            out["hint"] = ("These rows have ids and labels but no inputs, as the recorded splits under data/ do. "
+            out["hint"] = ("These rows have ids and labels but no inputs, as the data/<task>/*.ids.jsonl files do. "
                            "Use the task's recorded test split below, or upload the file "
-                           "scripts/export_test_sets.py writes under demo/test_sets/.")
+                           "scripts/prepare_data.py writes under demo/test_sets/.")
         return out
 
     @app.post("/api/runs/{task}/{name}/test/clear", dependencies=[Depends(authorized)])

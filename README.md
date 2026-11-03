@@ -52,6 +52,17 @@ Two example tasks ship with the demo: answerability, on
 [MTRAG](https://github.com/IBM/mt-rag-benchmark), and toxic comments, on
 [Civil Comments](https://huggingface.co/datasets/google/civil_comments).
 
+## Datasets are not shipped
+
+This repository does not include the example datasets' text. Each dataset stays under its own
+licence (Civil Comments CC0 1.0, MTRAG Apache 2.0) and is downloaded from its maintainers' release,
+so you obtain it under that licence. What ships in `data/<task>/*.ids.jsonl` is only the id and
+label of each example in our splits, with the pinned source revision and checksums, so the same
+splits can be rebuilt exactly. `scripts/prepare_data.py` downloads the sources and rebuilds the
+text (see [A first run](#a-first-run) and [data/README.md](data/README.md)). The only dataset text
+in the repository is a few quoted examples: four Civil Comments comments in the toxic comments flow,
+and one MTRAG conversation rendered in [docs/teacher_prompts.md](docs/teacher_prompts.md).
+
 ## Requirements
 
 | | Apple silicon | one NVIDIA GPU | SLURM cluster |
@@ -141,10 +152,10 @@ server and every GPU job it started.
    env/bin/python scripts/prepare_data.py --sample 100
    ```
 
-   It downloads Civil Comments and two MTRAG files at pinned revisions, writes the text the demo
-   reads to `data/<task>/full/`, and writes each recorded test, and a 100 row sample of it, to
-   `demo/test_sets/` for uploading. `data/<task>/` alone holds only ids and labels, so upload a file
-   from `demo/test_sets/`, not from `data/`.
+   It downloads Civil Comments and two MTRAG files at pinned revisions, rebuilds the text the demo
+   reads in `data/<task>/full/`, and writes each recorded test, and a 100 row sample of it, to
+   `demo/test_sets/` for uploading in Evaluate. Upload those files, not `data/<task>/*.ids.jsonl`,
+   which hold only ids and labels.
 
 2. In **Describe the task**, choose "Toxic comments", then **New run from the task**.
 3. In **Generate and annotate**, start the teachers, generate 30 rows with "review only the

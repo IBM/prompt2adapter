@@ -74,7 +74,7 @@ On a cluster, run a GPU step as `sbatch <flags> scripts/slurm/gpu_job.sbatch <co
 
 ## The example tasks' text
 
-`data/<task>/` holds ids and labels only. One command downloads the public sources at pinned revisions and writes the rest:
+The repository does not ship the datasets' text: `data/<task>/<split>.ids.jsonl` holds ids and labels only. One command downloads the public sources at pinned revisions and rebuilds the rest:
 
     env/bin/python scripts/prepare_data.py [--tasks civil_comments answerability] [--sample N]
 

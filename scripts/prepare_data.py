@@ -52,8 +52,8 @@ def civil_comments():
     with tempfile.TemporaryDirectory() as tmp:
         run([sys.executable, SCRIPTS / "split_civil_comments.py", "--out-dir", tmp, "--full-out", recorded / "full"])
         for name in ("test", "dev", "seed"):
-            if not filecmp.cmp(Path(tmp) / f"{name}.jsonl", recorded / f"{name}.jsonl", shallow=False):
-                sys.exit(f"civil_comments: the rebuilt {name} split differs from data/civil_comments/{name}.jsonl")
+            if not filecmp.cmp(Path(tmp) / f"{name}.ids.jsonl", recorded / f"{name}.ids.jsonl", shallow=False):
+                sys.exit(f"civil_comments: the rebuilt {name} split differs from data/civil_comments/{name}.ids.jsonl")
     print("civil_comments: text written to data/civil_comments/full, matching the recorded split")
 
 

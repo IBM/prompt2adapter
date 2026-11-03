@@ -27,8 +27,8 @@ By domain, test has ClapNQ 174 answerable and 13 unanswerable, FiQA 150 and 10, 
 
 | file | what |
 |---|---|
-| `data/mtrag_answerability_v2/test.jsonl` | 520 rows: ids, labels and provenance (source file and line, conversation, turn, domain) |
-| `data/mtrag_answerability_v2/dev.jsonl`, `seed.jsonl` | the 16 seeds |
+| `data/mtrag_answerability_v2/test.ids.jsonl` | 520 rows: ids, labels and provenance (source file and line, conversation, turn, domain); no text |
+| `data/mtrag_answerability_v2/dev.ids.jsonl`, `seed.ids.jsonl` | the 16 seeds, as ids |
 | `data/mtrag_answerability_v2/manifest.json` | arguments, MTRAG commit and file SHA-256 sums, counts |
 | `data/mtrag_answerability_v2/full/` | the same rows with conversations and documents; not in git, written by `--full-out` |
 

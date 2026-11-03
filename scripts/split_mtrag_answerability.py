@@ -9,7 +9,7 @@
 Reads the MTRAG human tasks (and, for version 1, the MTRAG-UN tasks) from a checkout of
 https://github.com/IBM/mt-rag-benchmark and writes:
 
-    <out-dir>/test.jsonl, dev.jsonl, seed.jsonl   one row per task: ids, labels, provenance
+    <out-dir>/test.ids.jsonl, dev.ids.jsonl, seed.ids.jsonl   one row per task: ids, labels, provenance
     <out-dir>/manifest.json                       arguments, source checksums, counts
 
 The rows hold ids and metadata only, not conversation or document text; ``--full-out DIR`` also
@@ -471,7 +471,7 @@ def main():
         by_id = {r["id"]: r for r in rows}
         os.makedirs(args.full_out, exist_ok=True)
         for name in ("test", "dev", "seed"):
-            path = os.path.join(args.recorded, f"{name}.jsonl")
+            path = os.path.join(args.recorded, f"{name}.ids.jsonl")
             if not os.path.isfile(path):
                 continue
             recorded = read_jsonl(path)
@@ -514,9 +514,9 @@ def main():
     assert {r["id"] for r in seeds} <= {r["id"] for r in dev}
 
     os.makedirs(args.out_dir, exist_ok=True)
-    write_jsonl(os.path.join(args.out_dir, "test.jsonl"), test, ROW_FIELDS)
-    write_jsonl(os.path.join(args.out_dir, "dev.jsonl"), dev, ROW_FIELDS)
-    write_jsonl(os.path.join(args.out_dir, "seed.jsonl"), seeds, ROW_FIELDS)
+    write_jsonl(os.path.join(args.out_dir, "test.ids.jsonl"), test, ROW_FIELDS)
+    write_jsonl(os.path.join(args.out_dir, "dev.ids.jsonl"), dev, ROW_FIELDS)
+    write_jsonl(os.path.join(args.out_dir, "seed.ids.jsonl"), seeds, ROW_FIELDS)
 
     manifest = {
         "split_version": SPLIT_VERSION if args.dev == "pool" else "2",

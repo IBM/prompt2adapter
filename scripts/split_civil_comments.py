@@ -9,7 +9,7 @@
 Reads Civil Comments (google/civil_comments, CC0, the Jigsaw Unintended Bias in Toxicity
 Classification release) at a pinned revision, and writes:
 
-    <out-dir>/test.jsonl, dev.jsonl, seed.jsonl   one row per comment: id, label, provenance
+    <out-dir>/test.ids.jsonl, dev.ids.jsonl, seed.ids.jsonl   one row per comment: id, label, provenance
     <out-dir>/manifest.json                       arguments, source checksums, counts
 
 The rows hold ids, labels and the toxicity score only, not comment text; `--full-out DIR` also
@@ -128,7 +128,7 @@ def main():
     fields = ["id", "source_split", "source_row", "toxicity", "label"]
     os.makedirs(args.out_dir, exist_ok=True)
     for name, part in (("test", test), ("dev", dev), ("seed", seeds)):
-        write_jsonl(os.path.join(args.out_dir, f"{name}.jsonl"), part, fields)
+        write_jsonl(os.path.join(args.out_dir, f"{name}.ids.jsonl"), part, fields)
     manifest = {
         "split_version": SPLIT_VERSION,
         "arguments": {k: v for k, v in vars(args).items() if k not in ("out_dir", "full_out")},

@@ -44,10 +44,10 @@ def from_full(run, full_dir, recorded_dir, labeled_only=False, dev_from="dev", n
         source = dev_from if name == "dev" else name
         rows = runs.read_jsonl(full_dir / f"{source}.jsonl")
         if recorded_dir is not None:
-            want = [r["id"] for r in runs.read_jsonl(recorded_dir / f"{source}.jsonl")]
+            want = [r["id"] for r in runs.read_jsonl(recorded_dir / f"{source}.ids.jsonl")]
             got = [r["id"] for r in rows]
             if want != got:
-                raise SystemExit(f"{name}: the full rows' ids differ from {recorded_dir / (name + '.jsonl')}")
+                raise SystemExit(f"{name}: the full rows' ids differ from {recorded_dir / (source + '.ids.jsonl')}")
         left_out = 0
         if labeled_only:
             kept = [r for r in rows if r.get("label") in c.label_names]

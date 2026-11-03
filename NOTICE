@@ -6,8 +6,9 @@ This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 The training stages (src/prompt2adapter/stages/transform.py, train.py, transformation/ and
 training/) are adapted from IBM's adapter training code, also under the Apache License, Version 2.0.
 
-The recorded splits under data/ hold ids and labels from public datasets, not their text:
+The recorded splits under data/ (*.ids.jsonl) hold ids and labels from public datasets, not their text:
   - Civil Comments (google/civil_comments), CC0 1.0.
   - MTRAG (IBM/mt-rag-benchmark), Apache License, Version 2.0.
-The example flow demo/flows/civil_comments.yaml quotes four Civil Comments comments (CC0 1.0).
+The example flow demo/flows/civil_comments.yaml quotes four Civil Comments comments (CC0 1.0), and
+docs/teacher_prompts.md renders one MTRAG conversation (Apache License, Version 2.0) as an example.
 DATA.md lists each dataset's and model's source and licence.

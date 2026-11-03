@@ -2,7 +2,7 @@
 
 ## Datasets
 
-The recorded splits under `data/` hold ids, labels and provenance only. The split scripts download each source and write the text locally, outside git (`--full-out`).
+The datasets' text is not shipped. The recorded splits under `data/` (`*.ids.jsonl`) hold ids, labels and provenance only, and `scripts/prepare_data.py` downloads each source from its maintainers' release and rebuilds the text locally, outside git.
 
 | dataset | source and revision | licence | used for | card |
 |---|---|---|---|---|

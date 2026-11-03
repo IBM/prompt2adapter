@@ -13,7 +13,7 @@ Read this before changing the code, and read the section of `docs/design.md` for
 | `configs/prompts/teacher.yaml` | every teacher prompt and the sampling settings | |
 | `configs/cluster.example.yaml` | the template for every SLURM setting | |
 | `demo/` | example flows and the model list | |
-| `tasks/`, `data/` | the example tasks' contracts and recorded splits (ids and labels only) | |
+| `tasks/`, `data/` | the example tasks' contracts, and their recorded splits as ids and labels (`<split>.ids.jsonl`); the text is never committed | |
 | `scripts/` | start and stop the demo, SLURM job scripts, data preparation (`prepare_data.py`), MLX conversion | |
 
 ## Setup and checks

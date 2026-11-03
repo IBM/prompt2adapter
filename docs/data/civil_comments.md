@@ -34,7 +34,7 @@ The random seed is 20261026, and the output is identical on every run. The scrip
 
 | file | what |
 |---|---|
-| `data/civil_comments/{test,dev,seed}.jsonl` | ids (`civil_comments:<split>:<row>`), source row, toxicity, label |
+| `data/civil_comments/{test,dev,seed}.ids.jsonl` | ids (`civil_comments:<split>:<row>`), source row, toxicity, label; no text |
 | `data/civil_comments/manifest.json` | arguments, source revision and SHA-256, counts |
 | `data/civil_comments/full/` | the same rows with the comment text; not in git, written by `--full-out` |
 
