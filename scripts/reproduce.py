@@ -91,13 +91,13 @@ def start_teachers(s):
     wait("the teachers", lambda: True if s.call("/api/teachers")["ready"] else None, every=30)
 
 
-def new_run(s, task, student):
+def new_run(s, task, student, seeds=None):
     flows = {f["name"]: f for f in s.call("/api/flows")}
     flow = s.call(f"/api/flows/{FLOWS[task]}") if FLOWS[task] not in flows or "contract" not in flows[FLOWS[task]] else flows[FLOWS[task]]
     run = s.call("/api/runs", {"flow": flow, "student": student})
     say(f"new run {run['task']}/{run['name']}")
-    if task in SEED_FILES:
-        path = SEED_FILES[task]
+    if seeds or task in SEED_FILES:
+        path = Path(seeds) if seeds else SEED_FILES[task]
         if not path.exists():
             raise SystemExit(f"{path} is missing: run scripts/prepare_data.py first")
         r = s.call(f"/api/runs/{run['task']}/{run['name']}/seeds",
@@ -225,6 +225,7 @@ def main():
                     help="the server's state directory (default: the local one, else the cluster one)")
     ap.add_argument("--out", type=Path, default=ROOT / "results" / "reproduce")
     ap.add_argument("--tag", default="", help="a suffix for the records' file name, to keep one set of runs apart from another")
+    ap.add_argument("--seeds", help="a seed file (JSONL or CSV, as the seed box reads) uploaded in place of the task's own seeds")
     a = ap.parse_args()
     recipe = RECIPES[a.recipe]
     tasks = [a.task] if a.task else list(recipe["tasks"])
@@ -245,7 +246,7 @@ def main():
             k = len(done) + 1
             say(f"== {a.recipe} {task}, run {k} of {a.runs}")
             started = time.time()
-            t, name = new_run(s, task, a.student)
+            t, name = new_run(s, task, a.student, a.seeds)
             rows, trains = generate(s, task, name, recipe["rows"])
             generated = time.time()
             training = train(s, t, name, a.student, kinds)
@@ -260,7 +261,7 @@ def main():
             adapters = [x["name"] for x in s.call(f"/api/evaluate/{t}/{name}?student={urllib.parse.quote(a.student)}")["systems"]
                         if x.get("adapter")]
             evaluate(s, t, name, a.student, systems + adapters, before_scoring=before)
-            record = {"recipe": a.recipe, "task": task, "run": k, "name": f"{t}/{name}",
+            record = {"recipe": a.recipe, "task": task, "run": k, "name": f"{t}/{name}", "seeds_file": a.seeds,
                       "run_dir": s.call(f"/api/runs/{t}/{name}")["path"], "engine": mode.get("engine") or "slurm",
                       "local": mode.get("local", False), **where(s), "student": a.student, "generated_rows": recipe["rows"],
                       "review": rows, "trains": trains, "training": training, "baseline_reused": bool(reuse),
