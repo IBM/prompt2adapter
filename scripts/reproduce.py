@@ -107,7 +107,15 @@ def new_run(s, task, student, seeds=None):
 
 
 def generate(s, task, name, rows):
-    s.call(f"/api/runs/{task}/{name}/generate", {"n": rows, "mode": "trust"})
+    # The server runs one generation at a time; another driver's round may hold it, so wait for it.
+    while True:
+        try:
+            s.call(f"/api/runs/{task}/{name}/generate", {"n": rows, "mode": "trust"})
+            break
+        except RuntimeError as e:
+            if " 409 " not in str(e) or "already running" not in str(e):
+                raise
+            time.sleep(20)
     say(f"generating {rows} rows, trust the teachers")
 
     def done():
@@ -213,6 +221,67 @@ def where(s):
             "commit": commit + ("+changes" if dirty else ""), "python": platform.python_version()}
 
 
+def run_concurrently(s, a, task, recipe, kinds, student_base, mode):
+    """Every missing run of a task: each generated in turn, then all trained and scored together."""
+    import concurrent.futures
+
+    log = a.out / f"{a.recipe}_{task}{'_' + a.tag if a.tag else ''}.jsonl"
+    done = [json.loads(l) for l in log.read_text().splitlines() if l.strip()] if log.exists() else []
+    todo = list(range(len(done) + 1, a.runs + 1))
+    if not todo:
+        return
+    runs_made = []
+    for k in todo:
+        say(f"== {a.recipe} {task}, run {k} of {a.runs}: generate")
+        started = time.time()
+        t, name = new_run(s, task, a.student, a.seeds)
+        rows, trains = generate(s, task, name, recipe["rows"])
+        runs_made.append({"k": k, "t": t, "name": name, "rows": rows, "trains": trains, "started": started,
+                          "generated": time.time()})
+    first_dir = Path(done[0]["run_dir"]) if (a.baseline_once and done) else None
+
+    def finish(r):
+        t, name = r["t"], r["name"]
+        training = train(s, t, name, a.student, kinds)
+        trained = time.time()
+        systems, before = list(recipe["systems"]), None
+        here = Path(s.call(f"/api/runs/{t}/{name}")["path"])
+        source = first_dir or (Path(runs_made[0]["dir"]) if a.baseline_once and r is not runs_made[0] else None)
+        if source:
+            before = lambda: copy_baseline(source, here, student_base, list(recipe["systems"]))
+            systems = []
+        adapters = [x["name"] for x in s.call(f"/api/evaluate/{t}/{name}?student={urllib.parse.quote(a.student)}")["systems"]
+                    if x.get("adapter")]
+        evaluate(s, t, name, a.student, systems + adapters, before_scoring=before)
+        return {"recipe": a.recipe, "task": task, "run": r["k"], "name": f"{t}/{name}", "seeds_file": a.seeds,
+                "run_dir": str(here), "engine": mode.get("engine") or "slurm", "local": mode.get("local", False),
+                **where(s), "student": a.student, "generated_rows": recipe["rows"], "review": r["rows"],
+                "trains": r["trains"], "training": training, "baseline_reused": bool(source), "concurrent": True,
+                "seconds": {"generate": round(r["generated"] - r["started"]), "train": round(trained - r["generated"]),
+                            "evaluate": round(time.time() - trained), "total": round(time.time() - r["started"])},
+                "scores": scores(s, t, name), "finished": time.strftime("%Y-%m-%dT%H:%M:%S")}
+
+    for r in runs_made:
+        r["dir"] = s.call(f"/api/runs/{r['t']}/{r['name']}")["path"]
+    # With --baseline-once and no earlier run, the first run scores the baseline and the rest wait for it.
+    order = runs_made
+    records = {}
+    if a.baseline_once and not first_dir:
+        say(f"run {runs_made[0]['k']}: training and scoring, with the baseline")
+        records[runs_made[0]["k"]] = finish(runs_made[0])
+        order = runs_made[1:]
+    say(f"training and scoring {len(order)} runs at once")
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, len(order))) as pool:
+        for rec in pool.map(finish, order):
+            records[rec["run"]] = rec
+            sc = rec["scores"]["systems"]
+            say(f"run {rec['run']} scored: " + "; ".join(f"{n} accuracy {v['accuracy']}" for n, v in sc.items()))
+    with open(log, "a") as f:
+        for k in sorted(records):
+            f.write(json.dumps(records[k]) + "\n")
+    say(f"recorded runs {', '.join(str(k) for k in sorted(records))}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--recipe", choices=sorted(RECIPES), default="quick")
@@ -226,6 +295,9 @@ def main():
     ap.add_argument("--out", type=Path, default=ROOT / "results" / "reproduce")
     ap.add_argument("--tag", default="", help="a suffix for the records' file name, to keep one set of runs apart from another")
     ap.add_argument("--seeds", help="a seed file (JSONL or CSV, as the seed box reads) uploaded in place of the task's own seeds")
+    ap.add_argument("--concurrent", action="store_true",
+                    help="generate every run first (the server writes one round at a time), then train and score them "
+                         "all at once; on a cluster their jobs run side by side")
     a = ap.parse_args()
     recipe = RECIPES[a.recipe]
     tasks = [a.task] if a.task else list(recipe["tasks"])
@@ -239,6 +311,11 @@ def main():
     student_base = next(x["base"] for x in s.call("/api/students") if x["model"] == a.student)
     a.out.mkdir(parents=True, exist_ok=True)
     start_teachers(s)
+    if a.concurrent:
+        for task in tasks:
+            run_concurrently(s, a, task, recipe, kinds, student_base, mode)
+        say(f"done; records in {a.out}")
+        return
     for task in tasks:
         log = a.out / f"{a.recipe}_{task}{'_' + a.tag if a.tag else ''}.jsonl"
         done = [json.loads(l) for l in log.read_text().splitlines() if l.strip()] if log.exists() else []
