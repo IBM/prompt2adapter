@@ -43,6 +43,12 @@ env_mlx/bin/python scripts/reproduce.py --recipe quick --runs 1
 ```
 
 It records the run's scores in `results/reproduce/quick_civil_comments.jsonl`.
+To summarize the recorded runs, with each system's spread and its weighted F1 beside seconds and
+output tokens per decision (the numbers the Evaluate step's tradeoff plot draws):
+
+```bash
+python3 scripts/summarize_runs.py results/reproduce/quick_civil_comments.jsonl
+```
 
 The prompted student with thinking on is the paper's headline baseline. It is left out of the quick
 check because it takes about 21 minutes for 400 rows on a Mac; it is greedy, so its labels are the

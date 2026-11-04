@@ -11,8 +11,13 @@
 
 Prints, for each file, one line per run (rows trained, each system's accuracy, headline label F1,
 paired accuracy difference from the baseline, output tokens per decision, seconds), then per
-system the mean, standard deviation and range of accuracy and headline F1 over the runs. Needs only
-the standard library.
+system the mean, standard deviation and range of accuracy and headline F1 over the runs, then per
+system weighted F1 beside seconds and output tokens per decision: the numbers the Evaluate step's
+tradeoff plot draws. Needs only the standard library.
+
+Seconds per decision is each request's time to its reply under the pass's load, so a pass served many
+rows at once (the prompted student and LoRA on vLLM) shows longer seconds than one served a row at a
+time (aLoRA through transformers), even at the same output tokens.
 """
 
 import argparse
@@ -26,12 +31,12 @@ def fmt(x, nd=1):
     return "" if x is None else f"{x:.{nd}f}"
 
 
-def spread(values):
+def spread(values, nd=1):
     v = [x for x in values if x is not None]
     if not v:
         return "", "", ""
     sd = statistics.stdev(v) if len(v) > 1 else 0.0
-    return f"{statistics.mean(v):.1f}", f"{sd:.1f}", f"{min(v):.1f} to {max(v):.1f}"
+    return f"{statistics.mean(v):.{nd}f}", f"{sd:.{nd}f}", f"{min(v):.{nd}f} to {max(v):.{nd}f}"
 
 
 def table(rows, header, markdown):
@@ -80,6 +85,14 @@ def summarize(path, markdown):
         spread_rows.append([name, sum(x is not None for x in acc), *spread(acc), *spread(f1), *spread(diff)[:1]])
     lines.append(table(spread_rows, ["system", "runs", "accuracy mean", "sd", "range",
                                      f"F1 {head} mean", "sd", "range", "diff from baseline, mean"], markdown))
+    lines.append("")
+    cost_rows = []
+    for name in systems:
+        got = [r["scores"]["systems"].get(name) or {} for r in records]
+        wf1, sec, tok = ([g.get(k) for g in got] for k in ("weighted_f1", "seconds", "tokens"))
+        cost_rows.append([name, sum(x is not None for x in wf1), *spread(wf1), *spread(sec, 3), *spread(tok)])
+    lines.append(table(cost_rows, ["system", "runs", "weighted F1 mean", "sd", "range", "seconds per decision mean", "sd",
+                                   "range", "output tokens per decision mean", "sd", "range"], markdown))
     return "\n".join(lines)
 
 
