@@ -4,7 +4,8 @@ How to check the paper's numbers, and what to expect when you do.
 
 Generation is not seeded: each run's teachers write different rows, so two runs never give identical
 scores. The paper therefore reports each result as a spread over several runs (mean, standard
-deviation and range). A single run of yours should fall within that range.
+deviation and range). A single run of yours should fall within that range;
+[What to expect](#what-to-expect) gives it.
 
 | check | where | time once set up | what it confirms |
 |---|---|---|---|
@@ -72,6 +73,51 @@ env/bin/python scripts/reproduce.py --recipe full --runs 5 --baseline-once
 
 `--baseline-once` scores the prompted student in the first run only and pairs later runs against
 it, which is valid because it is greedy and saves most of the time.
+
+## What to expect
+
+The spread measured on 3 and 4 November 2026: five runs of each recipe, done as this guide says,
+with the release at version 1.0.0. Mean ± standard deviation over the five runs, and the range of
+the five. Each run is a new generation of rows, so the adapters vary from run to run; the prompted
+student does not generate rows and is greedy, so it barely varies (it was scored five times on the
+same test, and moved by at most 0.3 points). A run of yours outside these ranges is worth a look,
+but answerability's adapters vary widely, so check its range before concluding anything.
+
+**Toxic comments, quick check on a Mac** (Apple M5 Max, 64 GB; 100 rows, 70 to 75 trained):
+
+| system | accuracy | toxic F1 | output tokens per decision |
+|---|---|---|---:|
+| LoRA | 73.6 ± 1.5 (71.2 to 75.0) | 74.6 ± 3.2 (69.8 to 78.6) | 1.6 |
+| prompted, thinking off | 72.0 | 66.3 | 1.3 |
+| prompted, thinking on (scored once) | 74.8 | 72.6 | 447 |
+
+**Toxic comments, full recipe on a cluster** (one H200 per job; 300 rows, 242 to 247 trained):
+
+| system | accuracy | toxic F1 | output tokens per decision |
+|---|---|---|---:|
+| aLoRA | 73.7 ± 0.5 (73.0 to 74.2) | 74.1 ± 1.0 (73.0 to 75.7) | 1.5 |
+| LoRA | 72.8 ± 1.0 (71.5 to 73.8) | 72.4 ± 1.5 (70.6 to 74.0) | 2.5 |
+| prompted, thinking off | 70.3 ± 0.3 | 64.4 ± 0.3 | 2.3 |
+| prompted, thinking on | 75.2 ± 0.2 | 73.9 ± 0.3 | 543 |
+
+**Answerability, full recipe on a cluster** (the 16 recorded seeds; 300 rows, 221 to 236 trained; 354
+test rows, 47 unanswerable):
+
+| system | accuracy | weighted F1 | unanswerable F1 | output tokens per decision |
+|---|---|---|---|---:|
+| LoRA | 52.4 ± 9.4 (42.7 to 67.2) | 58.5 ± 9.1 | 33.0 ± 2.2 | 3.6 |
+| aLoRA | 50.9 ± 5.4 (44.6 to 57.3) | 57.4 ± 5.6 | 32.5 ± 1.2 | 2.6 |
+| prompted, thinking off | 35.3 | 39.2 | 28.7 | 3.8 |
+| prompted, thinking on | 79.6 ± 0.1 | 81.6 ± 0.1 | 41.8 ± 0.1 | 1,210 |
+
+On toxic comments the adapters beat the prompted student without thinking and come close to it with
+thinking, at a few output tokens per decision. On answerability every adapter beats the student
+without thinking (which calls nearly every conversation unanswerable) and every one is well below
+it with thinking. The rows the teachers keep are 55% to 62% unanswerable while the test is 13%, and
+the adapters learn that balance; the run whose adapter recalls the most answerable rows scores
+highest. With 47 unanswerable test rows, unanswerable F1 is the least precise number here.
+
+`scripts/summarize_runs.py` prints the same tables from your own runs' records.
 
 ## What these runs do not include
 

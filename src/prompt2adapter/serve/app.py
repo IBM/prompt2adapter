@@ -43,8 +43,7 @@ STATIC = Path(__file__).parent / "static"
 ID_ONLY_FIELDS = {"id", "label", "source", "source_file", "source_line", "task_id", "conversation_id", "group_id",
                   "turn", "domain", "source_label", "question_type", "multi_turn", "last_turn_author",
                   "n_reference_contexts", "documents", "rag_top5_has_reference", "test_ineligible",
-                  "last_user_sha1", "excluded_train_overlap", "staged_train_overlap", "in_jevbench",
-                  "shares_turn_with_unanswerable_v2", "source_split", "source_row", "toxicity"}
+                  "last_user_sha1", "excluded_train_overlap", "source_split", "source_row", "toxicity"}
 from prompt2adapter.stages.paths import ROOT as REPO_ROOT_PATH  # noqa: E402
 COOKIE = "p2a_token"
 

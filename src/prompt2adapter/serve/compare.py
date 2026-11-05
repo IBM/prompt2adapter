@@ -67,8 +67,8 @@ def _table_inputs(run):
 
 def cached_table(run, refresh=False):
     """The table, from ``<run>/evaluate/table_cache.json`` while its inputs are unchanged; computed
-    and stored again when they change or when ``refresh`` asks. Scoring the 2,499 row answerability
-    test with its bootstrap intervals takes tens of seconds, so the page reads this."""
+    and stored again when they change or when ``refresh`` asks. Scoring a large test with its
+    bootstrap intervals takes tens of seconds, so the page reads this."""
     path = run / "evaluate" / "table_cache.json"
     inputs = _table_inputs(run)
     if not refresh and path.exists():
