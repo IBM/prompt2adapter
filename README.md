@@ -152,9 +152,9 @@ server and every GPU job it started.
    env/bin/python scripts/prepare_data.py --sample 100
    ```
 
-   It downloads Civil Comments and two MTRAG files at pinned revisions, rebuilds the text the demo
+   It downloads Civil Comments and one MTRAG file at pinned revisions, rebuilds the text the demo
    reads in `data/<task>/full/`, and writes each recorded test, and a 100 row sample of it, to
-   `demo/test_sets/` for uploading in Evaluate. Upload those files, not `data/<task>/*.ids.jsonl`,
+   `demo/test_sets/` for uploading in Evaluate, with answerability's 16 seeds in `demo/seed_sets/`. Upload those files, not `data/<task>/*.ids.jsonl`,
    which hold only ids and labels.
 
 2. In **Describe the task**, choose "Toxic comments", then **New run from the task**.
@@ -163,7 +163,7 @@ server and every GPU job it started.
 4. In **Train**, train the LoRA.
 5. In **Evaluate**, use the task's recorded test (400 rows), run the prompted student and the
    LoRA, and read the table and plots. On a Mac the prompted student with thinking on takes about
-   15 minutes for 400 rows; upload `demo/test_sets/civil_comments_test_sample100.jsonl` instead.
+   21 minutes for 400 rows; upload `demo/test_sets/civil_comments_test_sample100.jsonl` instead.
 6. In **Compare**, pick a test row and run every system on it.
 
 ## Reference models
