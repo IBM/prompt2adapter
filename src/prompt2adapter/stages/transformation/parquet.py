@@ -113,7 +113,11 @@ def write_folds(model_name_or_path, max_length, save_path, folds, tokenizer=None
     # transformers 5.17) reject it as a constructor argument.
     model_base = AutoModelForCausalLM.from_pretrained(model_name_or_path, device_map="auto")
     model_base.config.use_cache = False
-    model_base.config.pad_token_id = model_base.config.eos_token_id
+    # Some configs (for example Llama 3.1 Instruct) list several end tokens; pad with the first of them.
+    eos_token_id = model_base.config.eos_token_id
+    if isinstance(eos_token_id, (list, tuple)):
+        eos_token_id = eos_token_id[0]
+    model_base.config.pad_token_id = eos_token_id
 
     for fold_name, data in folds.items():
         print(f"Processing fold '{fold_name}'")
