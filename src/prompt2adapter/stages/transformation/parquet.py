@@ -109,7 +109,10 @@ def write_folds(model_name_or_path, max_length, save_path, folds, tokenizer=None
         tokenizer = make_tokenizer(model_name_or_path)
 
     print(f"Loading model '{model_name_or_path}' to obtain the trl data pipeline.")
-    model_base = AutoModelForCausalLM.from_pretrained(model_name_or_path, device_map="auto", use_cache=False)
+    # use_cache is set on the config after loading: some model classes (for example Qwen3_5ForCausalLM under
+    # transformers 5.17) reject it as a constructor argument.
+    model_base = AutoModelForCausalLM.from_pretrained(model_name_or_path, device_map="auto")
+    model_base.config.use_cache = False
     model_base.config.pad_token_id = model_base.config.eos_token_id
 
     for fold_name, data in folds.items():
