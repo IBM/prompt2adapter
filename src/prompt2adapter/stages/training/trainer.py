@@ -266,8 +266,12 @@ def train_adapter(cfg: dict, resume_from: str | None = None) -> None:
         model_name, trust_remote_code=True
     )
     if model.config.pad_token_id is None:
-        # Some older Granite releases ship without a pad token set.
-        model.config.pad_token_id = model.config.eos_token_id
+        # Some older Granite releases ship without a pad token set. Configs that list several end tokens
+        # (for example Llama 3.1 Instruct) pad with the first of them.
+        eos_token_id = model.config.eos_token_id
+        if isinstance(eos_token_id, (list, tuple)):
+            eos_token_id = eos_token_id[0]
+        model.config.pad_token_id = eos_token_id
 
     logger.info("Model:\n%s", model)
 
