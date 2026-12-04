@@ -23,6 +23,10 @@ Everything runs in a browser page, in one of three places, with no hosted model:
 A walk through the toxic comments task on an Apple silicon laptop, from describing the task to
 comparing the prompted student and the adapter on one comment.
 
+https://github.com/user-attachments/assets/649464c5-2eff-4586-a525-c6dab1f415ed
+
+
+
 ## Citation
 
 If you use `prompt2adapter` in your work, please cite it:
