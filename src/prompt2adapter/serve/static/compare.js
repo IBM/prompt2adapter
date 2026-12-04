@@ -52,7 +52,32 @@ async function renderCompare() {
 }
 
 // ---- The instance: picked from a source, or written ------------------------------------------
-let compareInstance = null, compareSource = "test", compareRows = null, compareSystemsList = [];
+let compareInstance = null, compareSource = "test", compareRows = null, compareSystemsList = [], compareFilter = "";
+
+// The scored systems' names in the test picker, shortest first for the marks after each row.
+const SCORED_NAMES = { prompt_thinking: "thinking on", prompt: "thinking off", lora: "LoRA", alora: "aLoRA" };
+const scoredName = (k) => SCORED_NAMES[k] || k;
+const isPrompted = (k) => k === "prompt" || k === "prompt_thinking" || k.endsWith(".prompt") || k.endsWith(".prompt_thinking");
+
+// Filters over the test rows from what each scored system answered: a system's mistakes, or the rows
+// a prompted system got wrong and an adapter got right. Each is [value, label, test of one row].
+function testFilters(rows) {
+  const systems = [...new Set(rows.flatMap((x) => Object.keys(x.scored || {})))];
+  if (!systems.length) return [];
+  const ok = (x, k) => x.scored && x.scored[k] && x.label != null ? x.scored[k].prediction === x.label : null;
+  const out = [["", "every test row", () => true],
+               ["wrong:any", "any system wrong", (x) => systems.some((k) => ok(x, k) === false)]];
+  for (const k of systems) out.push([`wrong:${k}`, `${scoredName(k)} wrong`, (x) => ok(x, k) === false]);
+  for (const a of systems.filter(isPrompted)) for (const b of systems.filter((k) => !isPrompted(k)))
+    out.push([`flip:${a}:${b}`, `${scoredName(a)} wrong, ${scoredName(b)} right`, (x) => ok(x, a) === false && ok(x, b) === true]);
+  return out;
+}
+
+// After a test row: each scored system's answer, a check when it matches the label and a cross when not.
+function scoredMarks(x) {
+  if (!x.scored || x.label == null) return "";
+  return " · " + Object.entries(x.scored).map(([k, v]) => `${scoredName(k)} ${v.prediction === x.label ? "\u2713" : "\u2717"}`).join(", ");
+}
 
 async function drawPick() {
   const r = await api(`/api/compare/runs/${compareRun.task}/${compareRun.name}/instances`);
@@ -62,12 +87,19 @@ async function drawPick() {
   const tab = (k) => `<button class="c-src b-opt${compareSource === k ? " chosen" : ""}" data-k="${k}">${esc(k === "write" ? "write a new one" : r.sources[k])} ${k === "write" ? "" : `(${(compareRows[k] || []).length})`}</button>`;
   if (compareSource === "write" && !loopSummary) compareSource = "test";
   const rows = compareSource === "write" ? [] : compareRows[compareSource] || [];
+  const filters = compareSource === "test" ? testFilters(rows) : [];
+  if (!filters.some((f) => f[0] === compareFilter)) compareFilter = "";
+  const keep = (filters.find((f) => f[0] === compareFilter) || [, , () => true])[2];
+  // The row numbers stay those of the whole source, so row 17 is row 17 under any filter.
+  const shown = rows.map((x, i) => [x, i]).filter(([x]) => keep(x));
   $("c-pick").innerHTML = `<div class="actions-row">${sources.map(tab).join("")}</div>
     ${compareSource === "write" ? `<div class="form" id="c-own" style="margin-top:8px">${inputEditor({}, "cw")}
         <div class="actions-row">Your label (optional) <select id="cw-label"><option value="">none</option>${loopSummary.labels.map((n) => `<option>${esc(n)}</option>`).join("")}</select>
           <button class="primary" id="cw-use">Use this instance</button><span id="cw-status" class="problems"></span></div></div>`
-      : rows.length ? `<div class="actions-row" style="margin-top:8px"><select id="c-row" style="max-width:100%">${rows.map((x, i) => `<option value="${i}">${i + 1}. ${esc(x.label || "no label")} · ${x.documents == null ? "" : x.documents ? plural(x.documents, "document") + " · " : "no documents · "}${esc(x.preview.slice(0, 90))}</option>`).join("")}</select>
-          <button id="c-random">Random</button></div>`
+      : rows.length ? `${filters.length ? `<div class="actions-row" style="margin-top:8px"><label>Show <select id="c-filter">${filters.map(([v, l]) => `<option value="${esc(v)}"${v === compareFilter ? " selected" : ""}>${esc(l)} (${rows.filter(filters.find((f) => f[0] === v)[2]).length})</option>`).join("")}</select></label>
+          <span class="help">The marks are the answers scored in Evaluate, in batches. Run here one at a time, a long answer with thinking can come out differently.</span></div>` : ""}
+        ${shown.length ? `<div class="actions-row" style="margin-top:8px"><select id="c-row" style="max-width:100%">${shown.map(([x, i]) => `<option value="${i}">${i + 1}. ${esc(x.label || "no label")} · ${x.documents == null ? "" : x.documents ? plural(x.documents, "document") + " · " : "no documents · "}${esc(x.preview.slice(0, 80))}${esc(scoredMarks(x))}</option>`).join("")}</select>
+          <button id="c-random">Random</button></div>` : `<p class="muted">No test rows match.</p>`}`
       : `<p class="muted">No rows here.</p>`}`;
   for (const b of $("c-pick").querySelectorAll(".c-src")) b.onclick = () => { compareSource = b.dataset.k; drawPick(); };
   if (compareSource === "write") {
@@ -78,7 +110,8 @@ async function drawPick() {
     };
     return;
   }
-  if (!rows.length) return;
+  if ($("c-filter")) $("c-filter").onchange = () => { compareFilter = $("c-filter").value; drawPick(); };
+  if (!shown.length) return;
   const pick = async (i) => {
     $("c-row").value = i;
     const x = rows[i];
@@ -88,9 +121,9 @@ async function drawPick() {
     showInstance();
   };
   $("c-row").onchange = () => pick(+$("c-row").value);
-  $("c-random").onclick = () => pick(Math.floor(Math.random() * rows.length));
-  const at = compareInstance && compareInstance.source === compareSource ? rows.findIndex((x) => x.id === compareInstance.id) : -1;
-  pick(at >= 0 ? at : 0);
+  $("c-random").onclick = () => pick(shown[Math.floor(Math.random() * shown.length)][1]);
+  const at = compareInstance && compareInstance.source === compareSource ? shown.findIndex(([x]) => x.id === compareInstance.id) : -1;
+  pick(shown[at >= 0 ? at : 0][1]);
 }
 
 function showInstance() {

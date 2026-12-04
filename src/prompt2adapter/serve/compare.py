@@ -230,8 +230,27 @@ def instance_rows(run, source):
     return c, [{"id": r["id"], "label": r.get("label"), **{f: r[f] for f in c.input_fields if f in r}} for r in rows]
 
 
+def test_scores(run):
+    """What each system scored on the run's test set, from ``predictions/test/<base>.<system>.jsonl``:
+    {row id: {system: {"prediction", "tokens"}}}, so the picker can find the rows a system got wrong.
+    The system is named alone when one student was scored, else as ``<base>.<system>``."""
+    found = {}
+    files = sorted((run / "predictions" / "test").glob("*.jsonl")) if (run / "predictions" / "test").is_dir() else []
+    bases = {f.stem.rsplit(".", 1)[0] for f in files if "." in f.stem}
+    for f in files:
+        if "." not in f.stem:
+            continue
+        base, system = f.stem.rsplit(".", 1)
+        key = system if len(bases) == 1 else f.stem
+        for r in runs.read_jsonl(f):
+            if "id" in r and "prediction" in r:
+                found.setdefault(r["id"], {})[key] = {"prediction": r["prediction"], "tokens": r.get("completion_tokens")}
+    return found
+
+
 def instance_list(run):
-    """Every source's rows, for the picker: id, label and a short preview of the input."""
+    """Every source's rows, for the picker: id, label and a short preview of the input, and for test
+    rows what each scored system answered."""
     out = {}
     for source in INSTANCE_SOURCES:
         c, rows = instance_rows(run, source)
@@ -239,6 +258,10 @@ def instance_list(run):
         out[source] = [{"id": r["id"], "label": r["label"], "documents": len(render.documents_of(r)) if c.render == "conversation" else None,
                         "preview": " ".join((render.turns_of(r)[-1]["content"] if c.render == "conversation" and render.turns_of(r)
                                              else render.render(c, r)).split())[:140]} for r in rows]
+    scores = test_scores(run)
+    for r in out.get("test", []):
+        if r["id"] in scores:
+            r["scored"] = scores[r["id"]]
     return out
 
 
