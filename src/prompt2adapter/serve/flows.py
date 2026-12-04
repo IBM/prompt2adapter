@@ -56,8 +56,10 @@ def list_flows(state):
             found[path.stem] = {"name": path.stem, "title": flow.get("title", path.stem),
                                 "summary": flow.get("summary", ""), "origin": origin,
                                 "task": (flow.get("contract") or {}).get("name"),
-                                "examples": len(flow.get("examples") or [])}
-    return sorted(found.values(), key=lambda f: (f["origin"] != "builtin", f["title"].lower()))
+                                "examples": len(flow.get("examples") or []),
+                                "order": flow.get("order", 1000)}
+    # Shipped flows first, in their own order (toxic comments leads, as in the paper), then by title.
+    return sorted(found.values(), key=lambda f: (f["origin"] != "builtin", f["order"], f["title"].lower()))
 
 
 def load(state, name):

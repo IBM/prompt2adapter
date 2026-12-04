@@ -54,9 +54,9 @@ If you use `prompt2adapter` in your work, please cite it:
 5. **Compare.** One input, answered side by side by the teachers, the prompted student and each
    adapter.
 
-Two example tasks ship with the demo: answerability, on
-[MTRAG](https://github.com/IBM/mt-rag-benchmark), and toxic comments, on
-[Civil Comments](https://huggingface.co/datasets/google/civil_comments).
+Two example tasks ship with the demo: toxic comments, on
+[Civil Comments](https://huggingface.co/datasets/google/civil_comments), and answerability, on
+[MTRAG](https://github.com/IBM/mt-rag-benchmark).
 
 ## Datasets are not shipped
 

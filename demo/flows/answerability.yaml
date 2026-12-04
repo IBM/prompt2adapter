@@ -11,6 +11,7 @@
 title: Answerability
 summary: Can the retrieved documents answer the user's last question?
 builtin: true
+order: 2
 source:
   name: MTRAG (IBM/mt-rag-benchmark, Apache 2.0)
   split: data/mtrag_answerability_v3 (MTRAG human, Reference + RAG setting)

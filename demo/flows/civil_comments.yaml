@@ -8,6 +8,7 @@
 title: Toxic comments
 summary: Is a reader's comment under a news article toxic, or civil?
 builtin: true
+order: 1
 source:
   name: Civil Comments (google/civil_comments, CC0)
   split: data/civil_comments (dev seeds only; test is never shown)
