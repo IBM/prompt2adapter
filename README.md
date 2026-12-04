@@ -18,16 +18,22 @@ Everything runs in a browser page, in one of three places, with no hosted model:
 | one machine with an NVIDIA GPU | vLLM, BF16 | LoRA, aLoRA |
 | one Apple silicon Mac | MLX, 4 bit | LoRA |
 
+## Screencast
+
+A walk through the toxic comments task on an Apple silicon laptop, from describing the task to
+comparing the prompted student and the adapter on one comment.
+
 ## Citation
 
 If you use `prompt2adapter` in your work, please cite it:
 
 ```bibtex
 @software{tran2026prompt2adapter,
-  title   = {prompt2adapter: From a Task Description to Adapters Measured Against Prompting},
-  author  = {Tran, Khoi-Nguyen},
+  title   = {prompt2adapter: From a Task Description to a System 1.5 Adapter},
+  author  = {Tran, Khoi-Nguyen and Reiss, Frederick and Danilevsky, Marina},
   year    = {2026},
   version = {1.0.0},
+  url     = {https://github.com/IBM/prompt2adapter},
   license = {Apache-2.0}
 }
 ```
@@ -78,7 +84,7 @@ offline.
 ## Install
 
 ```bash
-git clone https://github.ibm.com/kndtran/prompt2adapter-external.git prompt2adapter
+git clone https://github.com/IBM/prompt2adapter.git
 cd prompt2adapter
 ./build_env.sh           # ./env: CUDA, for one NVIDIA GPU or a SLURM cluster (about 10 minutes)
 ./build_env_mlx.sh       # ./env_mlx: Apple silicon
