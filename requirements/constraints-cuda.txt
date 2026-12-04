@@ -139,7 +139,7 @@ multidict==6.8.0
 multiprocess==0.70.19
 narwhals==2.26.0
 nbclient==0.11.0
-nbconvert==7.17.1
+nbconvert==7.17.2
 nbformat==5.11.1
 nccl-extensions==0.1.0
 nccl4py==0.6.0
