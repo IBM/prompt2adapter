@@ -1,6 +1,7 @@
 # prompt2adapter
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![arXiv](https://img.shields.io/badge/arXiv-2612.08325-b31b1b.svg)](https://arxiv.org/abs/2612.08325)
 
 A system that turns a task description and a few labeled examples into small adapters on a
 student model, and measures each adapter against prompting that same student.
@@ -29,10 +30,24 @@ https://github.com/user-attachments/assets/649464c5-2eff-4586-a525-c6dab1f415ed
 
 ## Citation
 
-If you use `prompt2adapter` in your work, please cite it:
+If you use `prompt2adapter` in your work, please cite the [paper](https://arxiv.org/abs/2612.08325)
 
 ```bibtex
-@software{tran2026prompt2adapter,
+@misc{tran2026prompt2adapter,
+  title         = {prompt2adapter: From a Task Description to a System 1.5 Adapter},
+  author        = {Tran, Khoi-Nguyen and Reiss, Frederick and Danilevsky, Marina},
+  year          = {2026},
+  eprint        = {2612.08325},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL},
+  url           = {https://arxiv.org/abs/2612.08325}
+}
+```
+
+and the code
+
+```bibtex
+@software{tran2026prompt2adapter_code,
   title   = {prompt2adapter: From a Task Description to a System 1.5 Adapter},
   author  = {Tran, Khoi-Nguyen and Reiss, Frederick and Danilevsky, Marina},
   year    = {2026},
