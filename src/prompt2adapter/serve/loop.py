@@ -276,6 +276,10 @@ def list_runs(task=None):
 
 
 def run_path(task, name):
+    """A demo run's directory under runs/, never a path outside it: the task is one lower case word, as
+    in train.run_path, and the name is demo_<something>."""
+    if not re.match(r"^[a-z0-9_]{1,64}$", task or ""):
+        raise ValueError(f"a task is named in lower case letters, digits and '_', not {task!r}")
     if not re.match(r"^demo_[a-z0-9_-]{1,58}$", name or ""):
         raise ValueError("a demo run is named demo_<something>, lower case letters, digits, '-' and '_', "
                          "so it never shares a directory with a run made another way")

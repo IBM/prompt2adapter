@@ -109,6 +109,8 @@ def submit(run, base_name, name):
     import fcntl
 
     base = train_mod._base(base_name)
+    if name not in {s["name"] for s in systems(run, base)}:
+        raise ValueError(f"no system {name}")
     with open(_dir(run, base) / f"{name}.submit.lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         train_mod._cache.clear()
@@ -165,6 +167,8 @@ def _submit_local(run, base, system):
 
 def cancel(run, base_name, name):
     base = train_mod._base(base_name)
+    if name not in {s["name"] for s in systems(run, base)}:
+        raise ValueError(f"no system {name}")
     path = _job_file(run, base, name)
     if path.exists():
         cluster.cancel_job(json.loads(path.read_text())["job_id"])

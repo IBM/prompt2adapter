@@ -547,6 +547,8 @@ def create_app(backend, token, on_listening=None):
     async def test_writer_stop(request: Request):
         """Stop a test writer that is not one of the teachers (they are stopped from their own panel)."""
         model = (await body_of(request)).get("model")
+        if model not in {m["model"] for m in backend_mod.test_writers()}:
+            raise HTTPException(400, f"{model} is not a test writer")
         if model in teachers_.backends or model == header_model():
             raise HTTPException(400, "a teacher is stopped from the teachers' panel or the header")
         return teachers_.pool.get(model).stop()
@@ -752,11 +754,13 @@ def create_app(backend, token, on_listening=None):
     students_ = {}
 
     def compare_run(spec):
-        task, _, name = spec.partition("/")
-        run = REPO_ROOT_PATH / "runs" / task / name
-        if not (task and name and (run / "contract.yaml").exists()):
+        from prompt2adapter.serve import train as train_mod
+
+        task, _, name = (spec or "").partition("/")
+        try:
+            return train_mod.run_path(task, name)
+        except ValueError:
             raise HTTPException(404, f"no run {spec}")
-        return run
 
     def student_for(run):
         items = compare_mod.adapters(run)
@@ -881,7 +885,10 @@ def create_app(backend, token, on_listening=None):
     @app.post("/api/train/{task}/{name}/{kind}/cancel", dependencies=[Depends(authorized)])
     async def train_cancel(task: str, name: str, kind: str, request: Request):
         body = await request.json() if await request.body() else {}
-        return train_mod.cancel(train_run(task, name), body.get("student") or backend_mod.DEFAULT_MODEL, kind)
+        try:
+            return train_mod.cancel(train_run(task, name), body.get("student") or backend_mod.DEFAULT_MODEL, kind)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
 
     @app.post("/api/train/{task}/{name}/{kind}", dependencies=[Depends(authorized)])
     async def train_submit(task: str, name: str, kind: str, request: Request):
@@ -1001,7 +1008,10 @@ def create_app(backend, token, on_listening=None):
     @app.post("/api/evaluate/{task}/{name}/systems/{system}/cancel", dependencies=[Depends(authorized)])
     async def evaluate_cancel(task: str, name: str, system: str, request: Request):
         body = await body_of(request)
-        return evaluate_mod.cancel(train_run(task, name), body.get("student") or backend_mod.DEFAULT_MODEL, system)
+        try:
+            return evaluate_mod.cancel(train_run(task, name), body.get("student") or backend_mod.DEFAULT_MODEL, system)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
 
     @app.post("/api/evaluate/{task}/{name}/systems/{system}", dependencies=[Depends(authorized)])
     async def evaluate_submit(task: str, name: str, system: str, request: Request):

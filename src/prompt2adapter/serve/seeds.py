@@ -173,7 +173,7 @@ def parse_text(c, text, filename=""):
             try:
                 items = json.loads(text)
             except json.JSONDecodeError as e:
-                return [("the text", None, f"not JSON: {e}")]
+                return [("the text", None, f"not JSON: {e.msg}")]
             return [(f"item {i + 1}", x, None) for i, x in enumerate(items if isinstance(items, list) else [items])]
         out = []
         for i, line in enumerate(text.splitlines()):

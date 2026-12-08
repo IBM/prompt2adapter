@@ -298,6 +298,8 @@ def keep_version(run, base, kind):
 
 def cancel(run, base, kind):
     base = _base(base)
+    if kind not in kinds(base):
+        raise ValueError(f"{base.name} has no {kind} adapter")
     path = _job_file(run, base, kind)
     if path.exists():
         cluster.cancel_job(json.loads(path.read_text())["job_id"])
