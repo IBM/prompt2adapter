@@ -1,4 +1,5 @@
-# Exact versions of ./env, the CUDA environment the demo was run with (vLLM 0.32.0, torch 2.13).
+# Exact versions of ./env, the CUDA environment the demo was run with (vLLM 0.32.0, torch 2.13), except
+# the packages with security advisories since, which are at their first fixed versions (December 2026).
 # build_env.sh installs against these as constraints. Each is on PyPI, except the +cu126 torch wheels, which
 # uv takes from the PyTorch index (--torch-backend cu126).
 absl-py==2.5.0
