@@ -33,7 +33,7 @@ Read this before changing the code, and read the section of `docs/design.md` for
 - **A run's files are its state.** Every step reads and writes `runs/<task>/<run>/`, and all three run modes write the same files. Prefer adding a field to a record over adding a file, and keep old fields readable.
 - **Frozen states are enforced.** The seed box and generation freeze when certification starts, and a test set with predictions cannot gain rows. Call `loop.check_open` or `testset.check_open` before writing.
 - **Nothing site specific in code.** Accounts, partitions, QOS, GPU types, memory, time limits and node names belong in `configs/cluster.yaml`, read through `serve/cluster.py`. Keep host names, user names, absolute paths and internal service names out of the repository entirely.
-- **One vLLM version**, pinned in `pyproject.toml` and `requirements/constraints-cuda.txt`, for every model server and job.
+- **One vLLM version**, pinned in `pyproject.toml` and `requirements/requirements-cuda.txt`, for every model server and job.
 
 ## Conventions
 

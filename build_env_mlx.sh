@@ -11,8 +11,8 @@
 # On Linux, MLX's newest CPU wheel needs glibc 2.35; on an older system mlx 0.26.3 is the newest
 # that installs, and mlx-lm is held at 0.26.4 to match its API.
 #
-# On macOS it installs against requirements/constraints-mlx.txt, the exact versions the demo was run
-# with, as build_env.sh does with constraints-cuda.txt.
+# On macOS it installs against requirements/requirements-mlx.txt, the exact versions the demo was run
+# with, as build_env.sh does with requirements-cuda.txt.
 #
 #   ./build_env_mlx.sh            build ./env_mlx if missing, then check it imports
 #   ./build_env_mlx.sh --clean    rebuild from scratch
@@ -43,7 +43,7 @@ if [ ! -d "$ENV" ]; then
     fi
     constraints=()
     if [ "$(uname -s)" = "Darwin" ]; then
-        constraints=(--constraint "$REPO_ROOT/requirements/constraints-mlx.txt")
+        constraints=(--constraint "$REPO_ROOT/requirements/requirements-mlx.txt")
     fi
     "$UV" pip install --python "$ENV/bin/python" "${constraints[@]}" -e "${REPO_ROOT}[mlx]"
 fi

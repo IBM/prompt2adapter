@@ -111,8 +111,8 @@ cd prompt2adapter
 
 Each script builds an environment with uv, installs this package into it in editable mode, and
 checks that the core imports work. `./build_env.sh` installs against
-`requirements/constraints-cuda.txt` and, on a Mac, `./build_env_mlx.sh` against
-`requirements/constraints-mlx.txt`, the exact versions the demo was run with.
+`requirements/requirements-cuda.txt` and, on a Mac, `./build_env_mlx.sh` against
+`requirements/requirements-mlx.txt`, the exact versions the demo was run with.
 
 ## Models
 

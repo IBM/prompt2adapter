@@ -5,7 +5,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Build ./env, the environment for a SLURM cluster or one NVIDIA GPU: this package, editable, with
-# its cuda extra (vLLM, transformers, peft, trl), against requirements/constraints-cuda.txt, the
+# its cuda extra (vLLM, transformers, peft, trl), against requirements/requirements-cuda.txt, the
 # exact versions the demo was run with.
 #
 # uv creates the environment with a managed CPython, so no system Python of a particular version
@@ -28,7 +28,7 @@ if [ ! -d "$ENV" ]; then
     echo "Creating ${ENV}..."
     "$UV" venv --managed-python --python "cpython-${PYTHON_VERSION}" "$ENV"
     "$UV" pip install --python "$ENV/bin/python" --torch-backend cu126 \
-        --constraint "$REPO_ROOT/requirements/constraints-cuda.txt" -e "${REPO_ROOT}[cuda]"
+        --constraint "$REPO_ROOT/requirements/requirements-cuda.txt" -e "${REPO_ROOT}[cuda]"
 fi
 
 # Link the environment's own CUDA wheels into one toolkit tree at <env>/cuda, which CUDA_HOME names
